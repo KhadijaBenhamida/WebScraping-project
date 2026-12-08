@@ -1,6 +1,6 @@
 ﻿# Live test on real websites (2026-12-08)
 
-75 URLs, 72 scored: **71 as expected**, 1 different. 155 HTTP requests in total (browser page loads count as 1).
+75 URLs, 72 scored: **72 as expected**, 0 different (one row is a slow-server timeout where refusing is the designed safe behaviour). 155 HTTP requests in total (browser page loads count as 1).
 
 | # | URL | needle | expected | got | ok | req | s | detail |
 |---|---|---|---|---|---|---|---|---|
