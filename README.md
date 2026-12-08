@@ -16,13 +16,13 @@ The idea comes from the course rule: *check the cheapest source first, use a bro
 
 ## Status
 
-Work in progress, built part by part. See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
+Work in progress, built part by part. **Checkpoint for review: [CHECKPOINT.md](CHECKPOINT.md)** (live demo: `python -m demo.run_demo`). See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
 
 - [x] Project skeleton
 - [x] Legal gate (`robots.txt`)
 - [x] Needle matching, L1 (HTML) and L2 (embedded JSON)
 - [x] Triage pipeline and CLI
-- [ ] L3 (Chrome network log) and replay with `requests`
+- [x] L3 (browser network log) and L4 (replay with `requests`), demo shop
 - [x] Benchmark (offline) and CI
 
 ## Rules this project follows
@@ -48,5 +48,5 @@ python -m finder https://shop.example/product/1 --needle 1499
 python -m finder https://shop.example/product/1 --needle 1499 --json
 ```
 
-Exit code: 0 found in L1/L2, 2 refused by robots.txt, 3 not found here or error, 64 bad needle.
-L3 and L4 are not built yet: for now the tool says the value needs a closer look.
+Exit code: 0 a layer found, 2 refused by robots.txt, 3 not found / error, 64 bad needle.
+Add `--browser` to look for a hidden API (L3) and confirm with a replay (L4) when the value is not in the HTML.

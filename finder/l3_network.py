@@ -139,7 +139,7 @@ def _fetch_body(driver, request_id: str) -> str | None:
 def capture(url: str, needle: Needle, browser: str = "auto", headless: bool = True, wait_seconds: float = 15,
             driver_factory=None, sleep=time.sleep) -> CaptureResult:
     """Load `url` once, wait until the needle is visible, return the calls ranked (needle-bearing first)."""
-    started = time.monotonic()
+    started = time.perf_counter()
     result = CaptureResult()
     driver = None
     try:
@@ -169,5 +169,5 @@ def capture(url: str, needle: Needle, browser: str = "auto", headless: bool = Tr
                 driver.quit()
             except Exception:
                 pass
-        result.seconds = time.monotonic() - started
+        result.seconds = time.perf_counter() - started
     return result

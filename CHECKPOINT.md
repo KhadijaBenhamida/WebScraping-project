@@ -1,0 +1,66 @@
+# Checkpoint: Hidden API Finder
+
+## The idea in one sentence
+
+Give the tool a URL and a value you can see on the page (the *needle*, e.g. a price). It tells you the **cheapest
+way to scrape that value**, trying the layers from cheapest to most expensive and stopping at the first that works.
+
+| Layer | Question | Verdict if yes |
+|---|---|---|
+| L0 | Does `robots.txt` allow this URL? | otherwise **stop** (the page is never downloaded) |
+| L1 | Is the needle in the visible HTML? | `requests` + BeautifulSoup |
+| L2 | Is it in embedded JSON (JSON-LD, `__NEXT_DATA__`, `window.__STATE__`)? | parse that JSON (the JSON path is given) |
+| L3 | Does a call the page makes (XHR/Fetch) return it? | call that hidden API directly |
+| L4 | Only visible after JavaScript runs? | a real browser is the last resort |
+
+The browser is opened **only** when L1 and L2 fail (`--browser`), as the course says: cheapest source first.
+
+## What is done
+
+- **Legal gate (L0):** `robots.txt` checked first, refuses when it cannot be read, honest User-Agent, allowlist of reviewed sites.
+- **Needle matching:** `1499` matches `1,499.00`, `1 499,00 €`, `₹ 1499` but not `14.99`, `14999` or `1499.50`.
+- **L1 and L2:** visible text only (scripts excluded), then embedded JSON with the **JSON path** as evidence.
+- **L3:** headless Chrome/Edge, Chrome DevTools Protocol network log, finds the call whose *answer* contains the needle.
+- **L4:** replays that call with `requests`, no browser. Finds the **minimal headers** by removing them one at a time.
+- **Safety:** never replays cookies or tokens, only GET, pause before each request, request budget, `429` stops at once,
+  a 200 without the needle is not a success.
+- **Tests:** 75 offline unit tests + 6 real-browser tests, benchmark of 8 saved pages with traps, GitHub Actions.
+
+## Live demo (2 minutes)
+
+```powershell
+python -m demo.run_demo
+```
+
+It starts a local shop (nothing real is scraped) with one product shown five ways, and runs the tool on each:
+
+| Page | How the price is delivered | Result |
+|---|---|---|
+| `/p/static` | written in the HTML | **L1** |
+| `/p/embedded` | only in JSON-LD | **L2** |
+| `/p/hidden` | JavaScript calls `/api/product/42` | **L3**: endpoint found, needs only `X-Requested-With`, direct call ~200x faster |
+| `/p/browseronly` | computed by JavaScript, no API | **L4**: a browser is needed |
+| `/private/page` | forbidden by `robots.txt` | **refused**, never downloaded |
+
+On any page: `python -m finder <url> --needle 1499 --browser` (add `--json` for JSON, `--show` to watch the browser).
+
+## Honest limits
+
+- The demo runs on a **local shop I wrote**. The ~200x speed-up compares a browser start (4 s) with a local call (20 ms): on a real site
+  the network time shrinks the ratio. It is a demonstration, not a measurement.
+- The 8-page benchmark is also made of my own pages, so 8/8 shows the logic works, not how it performs on the real web.
+- Replay supports **GET** calls only. APIs that need cookies, tokens or a POST body are reported as "browser needed".
+- Prices stored in **cents** (2490 for 24.90) are not matched; the benchmark includes this trap on purpose.
+- Tested with **Edge** (Chromium); Chrome uses the same code path but was not available on this machine.
+
+## Next steps
+
+1. Evaluate on 8-10 saved real pages from sites whose `robots.txt` and terms were reviewed, and analyse the failures.
+2. Generate a starter extractor script from the verdict.
+3. Retries with backoff, log file, screenshot on failure.
+4. Final README, "what could break", demo.
+
+## Ethics (course rules)
+
+Honest User-Agent (also in the browser), no stealth, no CAPTCHA solving, no proxies, `robots.txt` before anything,
+timeouts and pauses, images blocked, cookies and tokens treated as passwords. A challenge or block is a signal to stop.

@@ -44,10 +44,10 @@ def replay(candidate: Candidate, needle: Needle, session, sleep=time.sleep, max_
         nonlocal used
         sleep(delay)
         used += 1
-        started = time.monotonic()
+        started = time.perf_counter()                          # fine clock: a fast call is a few milliseconds
         response = session.get(candidate.url, timeout=config.TIMEOUT,
                                headers={"User-Agent": config.USER_AGENT, **extra})
-        return response, time.monotonic() - started
+        return response, time.perf_counter() - started
 
     def good(response) -> bool:
         return response.status_code == 200 and bool(needle.search(response.text))
