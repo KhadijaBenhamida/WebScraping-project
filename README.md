@@ -19,7 +19,7 @@ The idea comes from the course rule: *check the cheapest source first, use a bro
 Work in progress, built part by part. See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
 
 - [x] Project skeleton
-- [ ] Legal gate (`robots.txt`)
+- [x] Legal gate (`robots.txt`)
 - [ ] Needle matching, L1 (HTML) and L2 (embedded JSON)
 - [ ] Triage pipeline and CLI
 - [ ] L3 (Chrome network log) and replay with `requests`
