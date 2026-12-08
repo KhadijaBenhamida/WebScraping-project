@@ -20,6 +20,7 @@ LABELS = [("L0", "robots.txt gate"), ("L1", "Raw HTML"), ("L2", "Embedded JSON")
 # stop = refused, skip = not reached or not needed.
 STATES = {
     "refused":   ["stop", "skip", "skip", "skip", "skip"],
+    "api_forbidden": ["ok", "miss", "miss", "stop", "skip"],
     "error":     ["ok", "skip", "skip", "skip", "skip"],
     "L1":        ["ok", "found", "skip", "skip", "skip"],
     "L2":        ["ok", "miss", "found", "skip", "skip"],
@@ -98,7 +99,7 @@ async function run() {
   const btn = $("#run"); btn.disabled = true; btn.textContent = "Running... (a browser run takes a few seconds)";
   $("#out").classList.add("hidden");
   try {
-    const res = await fetch("/run", {method: "POST", body: JSON.stringify({url: $("#url").value, needle: $("#needle").value,
+    const res = await fetch("/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({url: $("#url").value, needle: $("#needle").value,
                             browser: $("#browser").checked, show: $("#show").checked})});
     show(await res.json(), res.ok);
   } catch (e) { show({error: "Could not reach the tool: " + e}, false); }
@@ -157,6 +158,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/run":
             return self._send(404, "not found", "text/plain")
+        # Only our own page may use this: another website must not be able to make your computer fetch URLs.
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") not in hosts or (origin and origin not in {f"http://{h}" for h in hosts}):
+            return self._send(403, json.dumps({"error": "forbidden origin"}), "application/json")
+        if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+            return self._send(415, json.dumps({"error": "JSON only"}), "application/json")
         try:
             payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         except ValueError:

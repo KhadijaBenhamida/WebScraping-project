@@ -107,7 +107,45 @@ def test_triage_l3_with_speedup():
     verdict = go(capture, lambda c, n, s, sl, m: l4_replay.ReplayResult(True, 200, 0.05, {"X-Requested-With": "fetch"}, 3))
     assert verdict.layer == "L3" and verdict.endpoint == "http://s/api/p/42"
     assert verdict.headers == {"X-Requested-With": "fetch"} and round(verdict.speedup) == 80
-    assert verdict.requests_used == 2 + 1 + 3
+    assert verdict.requests_used == 2 + 1 + 1 + 3                 # robots, page, browser, API robots, replay
+
+
+def test_api_forbidden_by_its_own_robots_is_never_called():
+    class Session:
+        def get(self, url, timeout=None, headers=None):
+            if url == "https://shop.example/robots.txt":
+                return R(200, "User-agent: *\nAllow: /\n")
+            if url == "http://s/robots.txt":                       # the API lives on another host with its own rules
+                return R(200, "User-agent: *\nDisallow: /api\n")
+            return R(200, SHELL)
+
+    def must_not_replay(*args):
+        raise AssertionError("the forbidden API was called")
+
+    capture = CaptureResult([good_candidate()], True, 3.0, "edge")
+    verdict = triage("https://shop.example/p/1", "1499", Session(), sleep=lambda s: None, use_browser=True,
+                     capture_fn=lambda u, n: capture, replay_fn=must_not_replay)
+    assert verdict.layer == "api_forbidden" and verdict.endpoint == "http://s/api/p/42"
+    assert any("NOT called" in e for e in verdict.evidence)
+
+
+def test_replay_never_carries_cookies():
+    from requests.cookies import RequestsCookieJar
+
+    class CookieSession(ApiSession):
+        def __init__(self):
+            super().__init__()
+            self.cookies = RequestsCookieJar()
+            self.cookies.set("sid", "secret", domain="s")
+            self.cookies_at_call = []
+
+        def get(self, url, timeout=None, headers=None):
+            self.cookies_at_call.append(len(self.cookies))
+            return super().get(url, timeout, headers)
+
+    session = CookieSession()
+    assert run_replay(session).ok
+    assert session.cookies_at_call == [0]
 
 
 def test_triage_l4_when_only_the_rendered_page_has_it():

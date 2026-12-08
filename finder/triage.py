@@ -19,6 +19,8 @@ RECOMMENDATION = {
     "L3": "A hidden API returns the value: call it directly with requests. No browser needed.",
     "L4": "The value only exists after JavaScript runs in the page: a real browser is needed (the last resort).",
     "not_found": "The needle was not found anywhere, even in the rendered page. Check the value you typed.",
+    "api_forbidden": ("A hidden API returns the value, but ITS robots.txt forbids calling it: do not use it. "
+                      "(The page itself was allowed, the API is a different rule.)"),
     "L3_L4": ("Not in the raw HTML nor in embedded data: it arrives later through JavaScript. Run again with "
               "--browser to look for a hidden API (L3) or confirm a browser is needed (L4)."),
 }
@@ -28,7 +30,7 @@ RECOMMENDATION = {
 class Verdict:
     url: str
     needle: str
-    layer: str                      # refused | error | L1 | L2 | L3 | L4 | not_found | L3_L4 (browser not used)
+    layer: str                      # refused | error | L1 | L2 | L3 | L4 | api_forbidden | not_found | L3_L4 (no browser)
     recommendation: str
     evidence: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -66,6 +68,14 @@ def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, captu
     path = f" (JSON path: {best.json_paths[0]})" if best.json_paths else ""
     evidence = [f"{capture.browser} recorded {len(capture.candidates)} API call(s); this one answers with the value: "
                 f"{best.method} {best.url}{path}"]
+    sleep(config.DELAY_SECONDS)
+    api_decision = legal.check(best.url, session)                 # the API has its own robots.txt (other host? other path?)
+    used += 1
+    verdict_base["requests_used"] = used
+    if not api_decision.allowed:
+        evidence.append(f"The API itself is off limits: {api_decision.reason}. It was NOT called.")
+        return Verdict(**verdict_base, layer="api_forbidden", recommendation=RECOMMENDATION["api_forbidden"],
+                       evidence=evidence, endpoint=best.url, browser_seconds=capture.seconds)
     replay = (replay_fn or l4_replay.replay)(best, needle, session, sleep, max(1, config.MAX_REQUESTS - used))
     verdict_base["requests_used"] = used + replay.requests_used
     if not replay.ok:

@@ -22,8 +22,9 @@ def base():
     server.shutdown()
 
 
-def post(base, payload):
-    request = urllib.request.Request(base + "/run", json.dumps(payload).encode(), method="POST")
+def post(base, payload, headers=None):
+    request = urllib.request.Request(base + "/run", json.dumps(payload).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", **(headers or {})})
     try:
         with urllib.request.urlopen(request) as response:
             return response.status, json.load(response)
@@ -34,6 +35,13 @@ def post(base, payload):
 def test_page_is_served(base):
     with urllib.request.urlopen(base + "/") as response:
         assert response.status == 200 and b"Hidden API Finder" in response.read()
+
+
+def test_another_website_cannot_use_the_tool(base):
+    payload = {"url": "http://127.0.0.1:1/x", "needle": "1499"}
+    assert post(base, payload, {"Origin": "http://evil.example"})[0] == 403        # cross-site request
+    assert post(base, payload, {"Host": "evil.example"})[0] == 403                 # DNS-rebinding style
+    assert post(base, payload, {"Content-Type": "text/plain"})[0] == 415           # forces a CORS preflight in browsers
 
 
 def test_bad_inputs_are_refused_without_any_network(base):

@@ -9,7 +9,7 @@ import sys
 from . import l3_network, report
 from .triage import triage
 
-EXIT = {"L1": 0, "L2": 0, "L3": 0, "L4": 0, "refused": 2, "L3_L4": 3, "not_found": 3, "error": 3}
+EXIT = {"L1": 0, "L2": 0, "L3": 0, "L4": 0, "refused": 2, "api_forbidden": 2, "L3_L4": 3, "not_found": 3, "error": 3}
 
 
 def main(argv=None) -> int:
