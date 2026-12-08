@@ -20,7 +20,7 @@ Work in progress, built part by part. See [docs/PLAN.md](docs/PLAN.md) for the f
 
 - [x] Project skeleton
 - [x] Legal gate (`robots.txt`)
-- [ ] Needle matching, L1 (HTML) and L2 (embedded JSON)
+- [x] Needle matching, L1 (HTML) and L2 (embedded JSON)
 - [ ] Triage pipeline and CLI
 - [ ] L3 (Chrome network log) and replay with `requests`
 - [ ] Benchmark and evaluation
