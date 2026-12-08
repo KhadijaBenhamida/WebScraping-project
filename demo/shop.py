@@ -36,7 +36,12 @@ PAGES = {"/p/static": STATIC, "/p/embedded": EMBEDDED, "/p/hidden": HIDDEN, "/p/
 ROBOTS = "User-agent: *\nDisallow: /private\n"
 
 
+REDIRECTS = {"/go-ok": "/p/static", "/go-private": "/private/page", "/loop": "/loop"}    # real HTTP redirects, for tests
+
+
 class Handler(BaseHTTPRequestHandler):
+    seen: list = []                                      # every path requested (tests check what was NOT fetched)
+
     def log_message(self, *args):                       # keep the demo output clean
         pass
 
@@ -50,7 +55,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
-        if path == "/robots.txt":
+        Handler.seen.append(path)
+        if path in REDIRECTS:
+            self.send_response(302)
+            self.send_header("Location", REDIRECTS[path])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif path == "/robots.txt":
             self._send(200, ROBOTS, "text/plain")
         elif path in PAGES:
             self._send(200, PAGES[path], "text/html; charset=utf-8")

@@ -1,7 +1,7 @@
 """Layer 1: is the needle in the raw HTML? Then requests + BeautifulSoup is enough.
 
 Two places are searched, in this order:
-1. the visible text (not <script>, <style>, <noscript>, <template>, <head>);
+1. the text of the page, including the <title> (not <script>, <style>, <noscript>, <template>);
 2. only if the text has no match: attribute values such as data-price="1499" or <meta content="1499">, which many
    shops use. Links and ids are skipped (/product/1499 is not a price).
 Text inside <script> belongs to layer 2. Limit: a value split by tags ("1<span>499</span>") is not found.
@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup, Comment
 
 from .needle import Needle, snippet
 
-_HIDDEN_PARENTS = {"script", "style", "noscript", "template", "head", "title"}
+_HIDDEN_PARENTS = {"script", "style", "noscript", "template"}      # <title> counts: BeautifulSoup reads it directly
 _SKIP_ATTRIBUTES = {"href", "src", "srcset", "action", "class", "id", "style", "name", "for", "data-src", "poster",
                     "rel", "type", "lang", "charset", "http-equiv", "property", "itemprop"}
 _MAX_ATTRIBUTE_LENGTH = 300

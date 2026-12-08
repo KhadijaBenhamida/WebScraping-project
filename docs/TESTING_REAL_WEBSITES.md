@@ -97,6 +97,29 @@ report.
 | en.wikipedia.org search page | `Einstein` | refused by robots.txt, page never downloaded | yes |
 | quotes.toscrape.com | `zzzqqqxxx` | nothing found | yes |
 | Coolblue product page (course-cleared) | `Apple iPhone 13 128GB` | L1 | yes |
+| thesouledstore.com product (course lab shop), `--browser` | `1499` | L3: hidden pricing API found, API robots checked, replayed | yes |
+| sik.search.blue.cdtapps.com (IKEA hidden API) | `Chaise` | api_direct | yes |
+| ikea.com search page | `chaise` | refused (`Disallow: */search/?q=*`) | yes |
+| api.open-meteo.com, world.openfoodfacts.org/api, en.wikipedia.org/api, npmjs.com | various | refused (robots `Disallow: /`, `/api`, `/api/`, robots answers 403) | yes, checked by hand |
+
+### Large live campaign (75 URLs, `python -m benchmark.live_test`)
+
+The full list is in `benchmark/live_sites.csv`, the table of the last run in `benchmark/live_results.md`.
+Two rounds, ~3 s pause between sites, robots.txt gate on every one, about 5 minutes in total.
+
+What the campaign taught (each point was checked by hand against the real site):
+
+1. **Real tool flaw, fixed**: example.com draws its heading with JavaScript; the words only exist in `<title>`.
+   L1 ignored `<title>` and said "browser needed". L1 now reads `<title>`.
+2. **Tool correct, my expectation wrong** (3 times): api.open-meteo.com has `Disallow: /` (refused is right);
+   `restcountries.com` redirects to a host whose robots.txt answers 403 (refused is the safe default);
+   httpbin `/encoding/utf8` does not contain the Greek word I guessed.
+3. **Needles are VALUES, not keys**: on httpbin.org/gzip the JSON is `{"gzipped": true}`; searching `gzipped`
+   finds nothing because it is a key. Search for something shown as a value (e.g. `ApiFinder`).
+4. **Known limits confirmed on real sites**: a page that needs a click (scrapethissite ajax-javascript) gives
+   `not_found`; httpbin refuses redirects to other domains, so that case is only covered by local tests.
+5. **About 20 sites refuse automatically** (Google, Facebook, LinkedIn, Reddit, Instagram, GitHub search, IMDb,
+   Amazon cart, webscraper.io, HN Firebase, Open Library search...): the tool made only 1 request (robots.txt).
 
 ## 8. Troubleshooting
 

@@ -22,8 +22,14 @@ EMPTY_SHELL = """<html><body><div id="root"></div><script src="/app.js"></script
 def test_l1_finds_visible_text_only():
     result = search_html(SERVER_RENDERED, Needle("1499"))
     assert result.found
-    assert len(result.hits) == 1                      # not the <title>, <script> or comment copies
-    assert result.hits[0].tag == "span.price.big"
+    assert [h.tag for h in result.hits] == ["title", "span.price.big"]   # the title counts; <script> and comments do not
+
+
+def test_l1_finds_a_value_that_only_the_title_contains():
+    # real case: example.com draws its <h1> with JavaScript, the raw HTML only has the words in <title>
+    html = "<html><head><title>Example Domain</title></head><body><p>Hello</p><script src='/s.js'></script></body></html>"
+    result = search_html(html, Needle("Example Domain"))
+    assert result.found and result.hits[0].tag == "title"
 
 
 def test_l1_not_found_when_value_is_missing():
