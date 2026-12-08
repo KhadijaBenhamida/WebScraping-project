@@ -28,6 +28,10 @@ The browser is opened **only** when L1 and L2 fail (`--browser`), as the course 
 
 ## Live demo (2 minutes)
 
+Visual version (best for a meeting): `python -m demo.ui` opens a page where you click a button and watch the layers light up.
+A full L3 run takes about 15 s because of the polite 2 s pause before every request.
+
+
 ```powershell
 python -m demo.run_demo
 ```

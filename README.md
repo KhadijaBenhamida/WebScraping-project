@@ -41,6 +41,14 @@ pip install -r requirements.txt
 python -m pytest
 ```
 
+## Visual demo
+
+```powershell
+python -m demo.ui
+```
+
+Opens http://127.0.0.1:8900: type a URL and a value, click Run, and watch the layers light up (or use the demo-shop buttons).
+
 ## Usage
 
 ```powershell
