@@ -1,4 +1,4 @@
-# Presentation guide: Hidden API Finder
+﻿# Presentation guide: Hidden API Finder
 
 Written for someone who has never done web scraping. Read parts 1 to 3 to understand, part 4 to present,
 part 5 to answer questions.
@@ -81,7 +81,7 @@ The browser (L3/L4) is only opened if L1 and L2 fail, and only with `--browser`.
 | `demo/shop.py` | A tiny local website with one product delivered five ways (one per layer) |
 | `demo/run_demo.py`, `demo/ui.py` | Terminal demo and the visual page |
 | `benchmark/` | 8 saved pages with the expected layer, including traps; `evaluate.py` computes accuracy |
-| `tests/` | 87 offline tests + 6 real-browser tests |
+| `tests/` | 106 offline tests + 6 real-browser tests |
 | `.github/workflows/tests.yml` | GitHub runs the tests on every push |
 
 Libraries: **BeautifulSoup** (L1, L2), **Selenium** (L3), **requests** (robots.txt, page download, L4).
@@ -116,7 +116,7 @@ python -m finder http://quotes.toscrape.com/scroll --needle "process of our thin
 ```
 First: L1. Second: it found a real hidden API (`/api/quotes?page=1`) behind an infinite-scroll page.
 
-**Minute 7: quality.** "87 unit tests, 6 real-browser tests, an 8-page benchmark, and GitHub Actions running the tests."
+**Minute 7: quality.** "106 unit tests, 6 real-browser tests, an 8-page benchmark, and GitHub Actions running the tests."
 Then say what you audited (section 5): this shows maturity.
 
 **Minute 8: limits and next steps** (section 6).
@@ -140,6 +140,23 @@ hidden API found, 38x faster than the browser in the last run (8x in an earlier 
 
 ---
 
+## 5b. Second audit (real pages)
+
+I tested on real public pages and found more flaws, all fixed and covered by tests:
+
+1. **Encoding:** `requests` decodes pages with no declared charset as ISO-8859-1, so `£` became `Â£` and needles with
+   currency symbols or accents silently missed. Now UTF-8 is tried first.
+2. **Redirects:** they were followed silently, so a page could redirect to somewhere robots.txt forbids. Now each redirect
+   is followed by hand (max 5) and checked against that address's robots.txt.
+3. **False "browser needed":** data inside a script variable (`var data = [...]`, real example: quotes.toscrape.com/js/) was
+   missed. Now the page's script text is searched too, and the verdict is L2.
+4. **Attributes:** shops often put prices in `data-price="..."` or `<meta content="...">`. Now searched (links and ids skipped).
+5. **API URLs:** a URL that is itself JSON gets a direct answer (`api_direct`).
+6. Smaller: replay never follows redirects, a pause before the browser, the visual page returns an error instead of hanging,
+   console printing never crashes on non-ASCII, unused `pydantic` removed.
+
+Real-page results and the full procedure to test any site: [TESTING_REAL_WEBSITES.md](TESTING_REAL_WEBSITES.md).
+
 ## 6. Honest limits (say them yourself)
 
 - Real-site evidence is small: two practice sites plus my own local shop. The 8-page benchmark is made of my own pages.
@@ -149,7 +166,6 @@ hidden API found, 38x faster than the browser in the last run (8x in an earlier 
 - A needle can match something unrelated (for example "1499" in an order number): the tool reports how many matches.
 - Terms of use are not read by the tool: it warns, a human must read them. The practice sites were not formally reviewed.
 - Tested with Edge; Chrome uses the same code but was not available.
-- `pydantic` is in `requirements.txt` but not used yet.
 
 **Next steps:** evaluate on more real, reviewed sites; generate a starter extractor script from a verdict; retries with
 backoff and a log file; support POST replay.

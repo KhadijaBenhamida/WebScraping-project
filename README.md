@@ -1,4 +1,4 @@
-# Hidden API Finder
+﻿# Hidden API Finder
 
 A triage tool for web scraping. Give it a **URL** and a **needle** (a value you can see on the page, such as a
 price or a title). It tells you the **cheapest way** to get that data, trying the layers from cheapest to most
@@ -16,7 +16,7 @@ The idea comes from the course rule: *check the cheapest source first, use a bro
 
 ## Status
 
-Work in progress, built part by part. **Checkpoint for review: [CHECKPOINT.md](CHECKPOINT.md)** and the [presentation guide](docs/PRESENTATION_GUIDE.md) (live demo: `python -m demo.run_demo`). See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
+Work in progress, built part by part. **Checkpoint for review: [CHECKPOINT.md](CHECKPOINT.md)** and the [presentation guide](docs/PRESENTATION_GUIDE.md); to test real sites: [TESTING_REAL_WEBSITES.md](docs/TESTING_REAL_WEBSITES.md) (live demo: `python -m demo.run_demo`). See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
 
 - [x] Project skeleton
 - [x] Legal gate (`robots.txt`)
