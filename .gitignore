@@ -1,0 +1,29 @@
+# Secrets and local config
+.env
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Outputs and caches
+output/
+data/cache/
+*.log
+
+# Course material is the instructor's: never commit it to this public repo
+*.zip
+*.pdf
+ESILV_LAB/
+day-0*/
+lab*/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
