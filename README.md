@@ -23,7 +23,7 @@ Work in progress, built part by part. See [docs/PLAN.md](docs/PLAN.md) for the f
 - [x] Needle matching, L1 (HTML) and L2 (embedded JSON)
 - [x] Triage pipeline and CLI
 - [ ] L3 (Chrome network log) and replay with `requests`
-- [ ] Benchmark and evaluation
+- [x] Benchmark (offline) and CI
 
 ## Rules this project follows
 
