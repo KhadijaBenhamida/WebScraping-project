@@ -7,7 +7,10 @@ from .triage import Verdict
 TITLES = {
     "L1": "Layer 1: raw HTML",
     "L2": "Layer 2: embedded data",
-    "L3_L4": "Layers 3-4: hidden API or browser (to check)",
+    "L3": "Layer 3: hidden API",
+    "L4": "Layer 4: a browser is needed",
+    "L3_L4": "Layers 3-4: hidden API or browser (not checked)",
+    "not_found": "Not found",
     "refused": "Refused",
     "error": "Error",
 }
@@ -26,6 +29,12 @@ def to_markdown(verdict: Verdict) -> str:
         f"- **Verdict:** {verdict.recommendation}",
         f"- **Requests used:** {verdict.requests_used}",
     ]
+    if verdict.endpoint and verdict.layer == "L3":
+        lines.append(f"- **Hidden API:** `GET {verdict.endpoint}`")
+        lines.append("- **Headers needed:** " + (", ".join(f"`{h}`" for h in verdict.headers) or "none"))
+    if verdict.speedup:
+        lines.append(f"- **Speed:** browser {verdict.browser_seconds:.2f} s, direct call {verdict.replay_seconds:.2f} s "
+                     f"(about {verdict.speedup:.0f}x faster)")
     if verdict.evidence:
         lines += ["", "## Evidence", *[f"- {item}" for item in verdict.evidence]]
     if verdict.warnings:

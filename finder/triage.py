@@ -1,10 +1,14 @@
-"""The triage: legal gate, then the cheapest layer first, stop at the first layer that finds the needle."""
+"""The triage: legal gate, then the cheapest layer first, stop at the first layer that finds the needle.
+
+L0 robots.txt -> L1 visible HTML -> L2 embedded JSON -> (only with use_browser=True)
+L3 hidden API found in the browser network log, confirmed by a replay with requests -> L4 browser really needed.
+"""
 import time
 from dataclasses import dataclass, field
 
 import requests
 
-from . import config, legal
+from . import config, l3_network, l4_replay, legal
 from .l1_html import search_html
 from .l2_embedded import search_embedded
 from .needle import Needle
@@ -12,8 +16,11 @@ from .needle import Needle
 RECOMMENDATION = {
     "L1": "The value is in the raw HTML: requests + BeautifulSoup is enough. No browser needed.",
     "L2": "The value is in JSON embedded in the page: parse that JSON. No browser, no HTML selectors.",
-    "L3_L4": ("Not in the raw HTML nor in embedded data: it arrives later through JavaScript. Next steps (not built "
-              "yet): record the network calls to find a hidden API (L3), otherwise a real browser is needed (L4)."),
+    "L3": "A hidden API returns the value: call it directly with requests. No browser needed.",
+    "L4": "The value only exists after JavaScript runs in the page: a real browser is needed (the last resort).",
+    "not_found": "The needle was not found anywhere, even in the rendered page. Check the value you typed.",
+    "L3_L4": ("Not in the raw HTML nor in embedded data: it arrives later through JavaScript. Run again with "
+              "--browser to look for a hidden API (L3) or confirm a browser is needed (L4)."),
 }
 
 
@@ -21,12 +28,17 @@ RECOMMENDATION = {
 class Verdict:
     url: str
     needle: str
-    layer: str                      # "refused" | "error" | "L1" | "L2" | "L3_L4"
+    layer: str                      # refused | error | L1 | L2 | L3 | L4 | not_found | L3_L4 (browser not used)
     recommendation: str
     evidence: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     legal_reason: str = ""
     requests_used: int = 0
+    endpoint: str | None = None     # L3: the hidden API
+    headers: dict = field(default_factory=dict)    # L3: the minimal headers it needs
+    browser_seconds: float | None = None
+    replay_seconds: float | None = None
+    speedup: float | None = None
 
 
 def make_session() -> requests.Session:
@@ -35,7 +47,42 @@ def make_session() -> requests.Session:
     return session
 
 
-def triage(url: str, needle_text: str, session=None, sleep=time.sleep) -> Verdict:
+def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, capture_fn, replay_fn) -> Verdict:
+    """Layers 3 and 4: only reached when the page needs JavaScript."""
+    capture = (capture_fn or l3_network.capture)(url, needle)
+    used += 1                                                     # one page load in the browser
+    verdict_base = {**verdict_base, "requests_used": used}
+    if capture.error:
+        return Verdict(**verdict_base, layer="error",
+                       recommendation=f"The browser step failed ({capture.error}).")
+
+    best = next((c for c in capture.candidates if c.body_has_needle), None)
+    if best is None:
+        layer = "L4" if capture.needle_in_rendered else "not_found"
+        seen = f"{len(capture.candidates)} API call(s) recorded in {capture.browser}, none contains the value."
+        return Verdict(**verdict_base, layer=layer, recommendation=RECOMMENDATION[layer], evidence=[seen],
+                       browser_seconds=capture.seconds)
+
+    path = f" (JSON path: {best.json_paths[0]})" if best.json_paths else ""
+    evidence = [f"{capture.browser} recorded {len(capture.candidates)} API call(s); this one answers with the value: "
+                f"{best.method} {best.url}{path}"]
+    replay = (replay_fn or l4_replay.replay)(best, needle, session, sleep, max(1, config.MAX_REQUESTS - used))
+    verdict_base["requests_used"] = used + replay.requests_used
+    if not replay.ok:
+        evidence.append(f"Replay without a browser failed: {replay.note}")
+        return Verdict(**verdict_base, layer="L4", recommendation=RECOMMENDATION["L4"], evidence=evidence,
+                       endpoint=best.url, browser_seconds=capture.seconds)
+
+    speedup = capture.seconds / replay.seconds if replay.seconds > 0 else None
+    evidence.append(f"Replay with requests: status {replay.status}, the value is in the answer.")
+    evidence.append("Headers needed besides the User-Agent: " + (", ".join(replay.headers) or "none"))
+    return Verdict(**verdict_base, layer="L3", recommendation=RECOMMENDATION["L3"], evidence=evidence,
+                   endpoint=best.url, headers=replay.headers, browser_seconds=capture.seconds,
+                   replay_seconds=replay.seconds, speedup=speedup)
+
+
+def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_browser: bool = False,
+           capture_fn=None, replay_fn=None) -> Verdict:
     """Run the layers on `url`. Raises ValueError if the needle is too risky (empty, too short)."""
     needle = Needle(needle_text)
     session = session or make_session()
@@ -69,5 +116,11 @@ def triage(url: str, needle_text: str, session=None, sleep=time.sleep) -> Verdic
         evidence = [f"{hit.source} -> {hit.path} = {hit.value!r}" for hit in l2.hits[:5]]
         return Verdict(url, needle_text, "L2", RECOMMENDATION["L2"], evidence, warnings, decision.reason, used)
 
-    evidence = [f"Searched the visible text and {l2.blobs_scanned} embedded JSON document(s): no match."]
-    return Verdict(url, needle_text, "L3_L4", RECOMMENDATION["L3_L4"], evidence, warnings, decision.reason, used)
+    searched = f"Searched the visible text and {l2.blobs_scanned} embedded JSON document(s): no match."
+    if not use_browser:
+        return Verdict(url, needle_text, "L3_L4", RECOMMENDATION["L3_L4"], [searched], warnings, decision.reason, used)
+
+    base = dict(url=url, needle=needle_text, warnings=warnings, legal_reason=decision.reason)
+    verdict = _browser_layers(base, url, needle, session, sleep, used, capture_fn, replay_fn)
+    verdict.evidence.insert(0, searched)
+    return verdict
