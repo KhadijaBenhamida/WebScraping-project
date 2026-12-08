@@ -10,6 +10,7 @@ TITLES = {
     "L3": "Layer 3: hidden API",
     "L3_post": "Layer 3: hidden API (POST, not replayed)",
     "blocked": "Blocked by a bot-protection page: stop",
+    "login_wall": "Behind a login: the tool never logs in",
     "L4": "Layer 4: a browser is needed",
     "L3_L4": "Layers 3-4: hidden API or browser (not checked)",
     "api_forbidden": "Hidden API found, but its robots.txt forbids it",
@@ -41,6 +42,15 @@ def to_markdown(verdict: Verdict) -> str:
                      f"(about {verdict.speedup:.0f}x faster)")
     if verdict.evidence:
         lines += ["", "## Evidence", *[f"- {item}" for item in verdict.evidence]]
+    if verdict.terms_verdict:
+        label = {"prohibits": "the terms appear to FORBID automated collection", "mentions": "the terms mention "
+                 "automated access", "silent": "nothing about automated access found", "unread": "not read",
+                 "no_link": "no terms link found"}.get(verdict.terms_verdict, verdict.terms_verdict)
+        lines += ["", f"## Terms of use: {label}"]
+        if verdict.terms_url:
+            lines.append(f"- Page read: {verdict.terms_url}")
+        lines += [f'- "{sentence}"' for sentence in verdict.terms]
+        lines.append("- This is not legal advice: a person must read the terms.")
     if verdict.python_code:
         lines += ["", "## Ready-to-run Python (requests" + (" + BeautifulSoup" if "BeautifulSoup" in verdict.python_code
                                                             else "") + ")", "", "```python", verdict.python_code.rstrip(), "```"]

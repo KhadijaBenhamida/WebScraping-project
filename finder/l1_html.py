@@ -4,7 +4,7 @@ Two places are searched, in this order:
 1. the text of the page, including the <title> (not <script>, <style>, <noscript>, <template>);
 2. only if the text has no match: attribute values such as data-price="1499" or <meta content="1499">, which many
    shops use. Links and ids are skipped (/product/1499 is not a price).
-Text inside <script> belongs to layer 2. Limit: a value split by tags ("1<span>499</span>") is not found.
+Text inside <script> belongs to layer 2. A value split by inline tags ("1<span>499</span>") is found by joining the text of such elements.
 """
 from dataclasses import dataclass, field
 
@@ -17,6 +17,8 @@ _HIDDEN_PARENTS = {"script", "style", "noscript", "template"}      # <title> cou
 _SKIP_ATTRIBUTES = {"href", "src", "srcset", "action", "class", "id", "style", "name", "for", "data-src", "poster",
                     "rel", "type", "lang", "charset", "http-equiv", "property", "itemprop"}
 _MAX_ATTRIBUTE_LENGTH = 300
+_INLINE = {"span", "b", "i", "em", "strong", "sup", "sub", "small", "a", "u", "font", "abbr", "mark", "bdi", "bdo", "s",
+           "strike", "big", "tt", "code", "br"}
 MAX_HITS = 20
 
 
@@ -101,6 +103,27 @@ def _text_hits(soup, needle: Needle, refs: list) -> list[Hit]:
     return hits
 
 
+def _joined_hits(soup, needle: Needle, refs: list) -> list[Hit]:
+    """A value split by inline tags ("1<span>499</span>", "$<b>24</b>.<small>90</small>"): the text of an element
+    whose children are ALL inline tags. Cells of a table are never joined (14 | 99 is not 1499)."""
+    hits: list[Hit] = []
+    for tag in soup.find_all(True):
+        if tag.name in _HIDDEN_PARENTS or tag.find(True) is None:
+            continue
+        if any(child.name not in _INLINE for child in tag.find_all(True)):
+            continue
+        text = tag.get_text("")
+        if len(text) > 300:
+            continue
+        for start, end in needle.search(text):
+            hits.append(Hit(_describe(tag), snippet(text, start, end)))
+            refs.append(tag)
+            break
+        if len(hits) >= MAX_HITS:
+            break
+    return hits
+
+
 def _attribute_hits(soup, needle: Needle, refs: list) -> list[Hit]:
     hits: list[Hit] = []
     for tag in soup.find_all(True):
@@ -125,6 +148,9 @@ def search_html(html: str, needle: Needle) -> L1Result:
     soup = BeautifulSoup(html, "lxml")
     refs: list = []
     hits = _text_hits(soup, needle, refs)
+    if not hits:
+        refs.clear()
+        hits = _joined_hits(soup, needle, refs)
     if not hits:
         refs.clear()
         hits = _attribute_hits(soup, needle, refs)

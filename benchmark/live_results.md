@@ -2,6 +2,8 @@
 
 124 URLs, 115 scored: **115 as expected**, 0 different. 259 HTTP requests in total (browser page loads count as 1).
 
+Round 4 (version 0.3: clicks, field names, login walls, terms, 40 production sites) is in [live_results_v0.3.md](live_results_v0.3.md).
+
 | # | URL | needle | expected | got | ok | code | req | s | detail |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | http://books.toscrape.com/ | £51.77 | L1 | L1 | yes | ok | 2 | 6 | CSS selector: ol.row > li.col-xs-6.col-sm-4.col-md-3 > article.product_pod > div.product_price > p.price_color |

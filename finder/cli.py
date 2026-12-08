@@ -2,7 +2,9 @@
 
   apifinder https://shop.example/p/1 --needle 1499            one page
   apifinder https://shop.example/p/1 --needle 1499 --browser  also look for a hidden API (opens Chrome or Edge)
-  apifinder --batch pages.csv --out results.json              many pages (CSV: url,needle[,browser])
+  apifinder URL --needle 2015 --click ".year-link"            open a tab first (read-only click)
+  apifinder URL --needle tag_name --match key                 find a FIELD NAME inside the JSON
+  apifinder --batch pages.csv --out results.json              many pages (CSV: url,needle[,browser,match,click])
   python -m finder ...                                        the same without installing
 
 Exit code: 0 = a way was found (L1, L2, api_direct, L3, L3_post, L4), 2 = stopped on purpose (robots.txt, a bot
@@ -15,7 +17,7 @@ from . import __version__, batch, config, l3_network, report
 from .triage import triage
 
 EXIT = {"L1": 0, "L2": 0, "api_direct": 0, "L3": 0, "L3_post": 0, "L4": 0, "refused": 2, "api_forbidden": 2,
-        "blocked": 2, "L3_L4": 3, "not_found": 3, "error": 3}
+        "blocked": 2, "login_wall": 2, "L3_L4": 3, "not_found": 3, "error": 3}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,6 +29,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", metavar="FILE", help="batch: write the results to FILE (.json, .csv or .md)")
     parser.add_argument("--browser", action="store_true",
                         help="if the value is not in the HTML, open a browser to look for a hidden API (heavier)")
+    parser.add_argument("--click", action="append", metavar="SELECTOR", default=[],
+                        help="read-only click before looking at the network (a tab, 'show more'); up to 3, repeatable. "
+                             "The tool refuses to click anything that buys, logs in, deletes or submits a form")
+    parser.add_argument("--match", choices=["value", "key"], default="value",
+                        help="value (default): the needle is a value you see. key: it is a field name inside the JSON")
+    parser.add_argument("--check-terms", action="store_true",
+                        help="also find and read the site's terms of use (one more request) and quote what they say "
+                             "about scraping / automated access. Not legal advice")
     parser.add_argument("--browser-name", choices=["auto", "chrome", "edge"], default="auto")
     parser.add_argument("--show", action="store_true", help="show the browser window (default: headless)")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
@@ -57,12 +67,14 @@ def main(argv=None) -> int:
         return 64
 
     def capture(url, needle):
-        return l3_network.capture(url, needle, browser=args.browser_name, headless=not args.show)
+        return l3_network.capture(url, needle, browser=args.browser_name, headless=not args.show, mode=args.match,
+                                  clicks=args.click)
 
     if args.batch:
         return _run_batch(args, capture)
     try:
-        verdict = triage(args.url, args.needle, use_browser=args.browser, capture_fn=capture)
+        verdict = triage(args.url, args.needle, use_browser=args.browser or bool(args.click), capture_fn=capture,
+                         match=args.match, clicks=args.click, check_terms=args.check_terms)
     except ValueError as error:
         print(f"Bad needle: {error}", file=sys.stderr)
         return 64
@@ -82,7 +94,9 @@ def _run_batch(args, capture) -> int:
     def progress(index, total, verdict):
         print(f"[{index}/{total}] {verdict.layer:<13} {verdict.url[:80]}", file=sys.stderr, flush=True)
 
-    verdicts = batch.run(rows, browser_default=args.browser, capture_fn=capture, progress=progress)
+    verdicts = batch.run(rows, browser_default=args.browser, capture_fn=None, progress=progress,
+                         browser_name=args.browser_name, headless=not args.show,
+                         check_terms=args.check_terms)
     if args.out:
         batch.write(args.out, verdicts)
         print(f"Wrote {len(verdicts)} result(s) to {args.out}", file=sys.stderr)

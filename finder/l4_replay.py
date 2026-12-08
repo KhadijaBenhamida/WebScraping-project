@@ -7,10 +7,12 @@
 Rules: we never replay cookies or tokens (they are passwords), only GET calls, a pause before every request,
 a request budget, and a 429 stops everything at once. A 200 is only a success if the body still contains the needle.
 """
+import json
 import time
 from dataclasses import dataclass, field
 
 from . import config, fetch
+from .l2_embedded import find_in_json
 from .l3_network import Candidate
 from .needle import Needle
 
@@ -54,7 +56,15 @@ def replay(candidate: Candidate, needle: Needle, session, sleep=time.sleep, max_
         return response, time.perf_counter() - started                # a redirect is never followed unchecked
 
     def good(response) -> bool:
-        return response.status_code == 200 and bool(needle.search(fetch.decode(response)))
+        if response.status_code != 200:
+            return False
+        text = fetch.decode(response)
+        if not candidate.approx:                                  # the normal case: the value itself is in the answer
+            return bool(needle.search(text))
+        try:                                                      # cents / key match: check the JSON, not the text
+            return bool(find_in_json(json.loads(text), needle, mode=candidate.approx))
+        except ValueError:
+            return False
 
     def result(ok, response, seconds, headers, note=""):
         return ReplayResult(ok, response.status_code if response is not None else None, seconds, headers, used, note)

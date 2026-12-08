@@ -56,11 +56,16 @@ apifinder --version
 ```powershell
 apifinder https://books.toscrape.com/ --needle "A Light in the Attic"      # one page
 apifinder https://quotes.toscrape.com/scroll --needle "process of our thinking" --browser
+apifinder https://www.scrapethissite.com/pages/ajax-javascript/ --needle Spotlight --click ".year-link"
+apifinder https://api.github.com/repos/psf/requests/releases/latest --needle tag_name --match key
+apifinder https://en.wikipedia.org/wiki/Python_(programming_language) --needle "Guido van Rossum" --check-terms
 apifinder URL --needle 1499 --json                                          # for programs
 apifinder --batch pages.csv --out results.json                              # many pages
 ```
 
-`pages.csv` (header required; `browser` is optional, `1` allows the browser step for that row):
+Or use the web interface: `python -m demo.ui` (prints its address; example buttons included).
+
+`pages.csv` (header required; optional columns: `browser` = 1, `match` = key, `click` = selectors separated by `|`):
 
 ```csv
 url,needle,browser
@@ -83,21 +88,27 @@ Exit code: `0` a way was found, `2` stopped on purpose (robots.txt, bot wall, fo
 - Solve or bypass a captcha / Cloudflare / bot-protection page. It recognises one and **stops**.
 - Copy cookies, tokens or `Authorization` headers into a replay or a script. Only the headers the API was
   *proven* to need are kept.
-- Send POST/PUT/DELETE requests.
+- Send POST/PUT/DELETE requests, log in, fill or submit a form, or click anything that buys, signs in or deletes.
 - Hide behind a browser User-Agent. The User-Agent is honest, in the browser too.
 - Hammer a site: pause between requests, `Crawl-delay` honoured, one retry at most after a timeout/503, a request
   budget per page, a limit of 200 pages per batch, `robots.txt` read once per site and per run.
 
-It does **not** read the site's terms of use. That part is yours: the tool warns you every time.
+The terms of use are read only on request (`--check-terms`) and quoted, never interpreted: a person decides. Without the flag the tool warns every time that they were not reviewed.
 
-## Known limits (tested, documented, not hidden)
+## Limits that were solved (and what is left)
 
-- A value that appears only after a click or a login is out of reach (`not_found`).
-- Matching is on **values**, not key names (`gzipped` in `{"gzipped": true}` is a key).
-- A price stored in cents (`2490` for 24.90) does not match `24.90`: that is deliberate, to avoid false positives.
-- WebSocket / EventSource traffic is not looked at; only `XHR` and `fetch` calls.
-- A value split by tags (`1<span>499</span>`) is not found in the HTML layer.
-- Tested with Edge; Chrome is auto-detected but was not part of the live campaigns.
+| Limit | How it is solved, legally | What stays out of scope on purpose |
+|---|---|---|
+| Value behind a click | `--click ".year-link"`: read-only clicks you name, max 3. Buying, signing in, deleting, submitting forms and navigating away are refused | Anything that changes data, fills a form, or needs a series of steps |
+| Value behind a login | Recognised as `login_wall` and reported. Use the site's official API with your own key | Logging in. The tool never handles passwords, cookies or sessions |
+| Field names, not values | `--match key` | Regular expressions |
+| Prices stored in cents | Found automatically for decimal needles (`24.90` finds `2490`), with a warning | Currencies converted for you |
+| Terms of use | `--check-terms` reads them (if robots.txt allows) and quotes the sentences about automated access | Legal advice: a person decides |
+| Only tested with Edge | CI runs real-browser tests with Chrome (Linux, Windows) and Edge (Windows) | Firefox (no network log through Selenium) |
+| Mostly sandbox evidence | The live campaign mixes sandboxes with 100+ real production sites and reports both separately | Sites that refuse: the tool stops, that is the point |
+
+Still true: WebSocket / EventSource traffic is not looked at; a value that is the result of a calculation in the
+page is `L4`; matching is on text you can see (or a field name you give), not on meaning.
 
 ## Develop
 

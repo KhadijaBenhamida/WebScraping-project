@@ -187,17 +187,33 @@ afterwards, so read "115/115" as "no unexplained difference", not as a blind exa
 - NYTimes answers 403 with a captcha page and the Cloudflare test page answers 403: both end as `blocked`.
 - A value inside HTML written by a script (the-internet `dynamic_loading`) is reported with a **warning** that it may
   only appear after a click.
-- Honest misses: a needle that is a key name (`tag_name`), a value shown only after a click, a price in cents.
+- The three misses of this round (a key name, a value behind a click, a price in cents) became features in 0.3, see 5d.
+
+## 5d. Version 0.3: the old limits, solved the legal way
+
+| Limit you may be asked about | What the tool does now | The legal line it will not cross |
+|---|---|---|
+| Value needs a click | `--click ".year-link"` (max 3) | never clicks buy / cart / sign in / delete / submit / links to other pages |
+| Value needs a login | verdict `login_wall`, stops | never logs in, never uses cookies or passwords |
+| Field name, not value | `--match key` | n/a |
+| Price in cents | decimal needle also tried as whole cents, with a warning | n/a |
+| Terms of use | `--check-terms` finds and quotes the sentences | reads the page only if robots.txt allows; not legal advice |
+| Edge only | CI matrix: Chrome (Linux, Windows) and Edge (Windows) | n/a |
+| Mostly sandboxes | live report splits sandboxes vs production sites | refused sites are reported as refused |
+
+Demo order (3 minutes): local shop button "Needs a click" (without, then with click), "Cents trap", "Login wall",
+"Terms (prohibits)"; then one real site: scrapethissite ajax-javascript with `.year-link`.
 
 ## 6. Honest limits (say them yourself)
 
 - Real-site evidence is small: two practice sites plus my own local shop. The 8-page benchmark is made of my own pages.
 - The speed-up depends on the run (8x to 38x on the real site; hundreds on the local shop where there is no network time).
 - Only GET calls are replayed. APIs needing cookies, tokens or a POST body are reported as "browser needed".
-- Prices stored in cents (2490 for 24.90) are not matched (this trap is in the benchmark on purpose).
+- Prices stored in cents (2490 for 24.90) are found automatically, but only as a flagged guess (WHOLE CENTS warning).
 - A needle can match something unrelated (for example "1499" in an order number): the tool reports how many matches.
-- Terms of use are not read by the tool: it warns, a human must read them. The practice sites were not formally reviewed.
-- Tested with Edge; Chrome uses the same code but was not available.
+- Terms of use: `--check-terms` quotes the relevant sentences, but a human decides. It is not legal advice.
+- Clicks are limited to the (max 3) read-only elements the user names. Logins are never done: `login_wall` is reported.
+- Browsers: tested locally with Edge; CI runs the real-browser tests with Chrome and Edge. Firefox is not supported.
 
 **Next steps:** evaluate on more real, reviewed sites; generate a starter extractor script from a verdict; retries with
 backoff and a log file; support POST replay.
@@ -211,8 +227,8 @@ backoff and a log file; support POST replay.
 - **Why a needle?** Guessing the "price field" is unreliable; a known visible value makes the search exact.
 - **Why check robots.txt first, and why your own parser?** It is the owner's published rule and the course requires it.
   Python's built-in parser ignores wildcards, which real sites use, so it could allow forbidden pages.
-- **Is it legal?** robots.txt is only one part. The terms of use must be read by a human; the tool warns when a site is not
-  on the reviewed allowlist. No personal data is collected.
+- **Is it legal?** robots.txt is only one part. With `--check-terms` the tool quotes what the terms say about automated
+  access and warns when they forbid it, but a human decides. No personal data is collected, no login, no CAPTCHA bypass.
 - **What if the site blocks you (403/429)?** Stop. We never bypass: no stealth, no CAPTCHA solving, no proxies.
 - **How do you avoid false matches?** Strict number patterns (`1499` does not match `14.99`, `14999`, `1499.50`), minimum
   needle length, and a benchmark with traps.

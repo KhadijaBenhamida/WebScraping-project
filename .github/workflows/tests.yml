@@ -7,7 +7,12 @@ on:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    # Fast, offline tests on Linux and Windows.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,3 +24,27 @@ jobs:
       - run: apifinder --version
       - run: python -m pytest -q
       - run: python -m benchmark.evaluate
+
+  real-browsers:
+    # The same real-browser tests (hidden API, clicks, cents) with each browser that is on the runner:
+    # Chrome on Linux, Chrome and Edge on Windows. This is the evidence that the tool does not only work with Edge.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, browser: chrome}
+          - {os: windows-latest, browser: chrome}
+          - {os: windows-latest, browser: edge}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pip install -e .
+      - run: python -m pytest -q tests/test_demo_integration.py
+        env:
+          RUN_BROWSER_TESTS: "1"
+          APIFINDER_BROWSER: ${{ matrix.browser }}

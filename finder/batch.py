@@ -1,6 +1,8 @@
 """Batch mode: triage many pages from a CSV file and get one table back.
 
-Input CSV (header required):   url,needle[,browser]       browser = 1 / yes / true to allow the browser step
+Input CSV (header required):   url,needle[,browser,match,click]
+  browser = 1 / yes / true to allow the browser step; match = value (default) or key;
+  click = one or more CSS selectors separated by | (read-only clicks, implies the browser)
 Output: .json (everything, including the ready-to-run code), .csv (one line per page) or .md (a table).
 
 One requests.Session is shared, so the robots.txt of a site is read once however many of its pages are in the list;
@@ -12,6 +14,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from . import l3_network
 from . import triage as triage_module
 from .report import TITLES
 from .triage import Verdict
@@ -35,15 +38,21 @@ def read_rows(path: str | Path) -> list[dict]:
 
 
 def run(rows: list[dict], *, session=None, sleep=time.sleep, browser_default: bool = False, capture_fn=None,
-        progress=None) -> list[Verdict]:
+        progress=None, browser_name: str = "auto", headless: bool = True,
+        check_terms: bool = False) -> list[Verdict]:
     session = session or triage_module.make_session()
     verdicts = []
     for index, row in enumerate(rows, 1):
         url, needle = (row.get("url") or "").strip(), (row.get("needle") or "").strip()
         use_browser = browser_default or (row.get("browser") or "").strip().lower() in _YES
+        match = (row.get("match") or "value").strip().lower() or "value"
+        clicks = [c.strip() for c in (row.get("click") or "").split("|") if c.strip()]
+        capture = capture_fn or (lambda u, n, _m=match, _c=clicks: l3_network.capture(
+            u, n, browser=browser_name, headless=headless, mode=_m, clicks=_c))
         try:
             verdict = triage_module.triage(url, needle, session=session, sleep=sleep, use_browser=use_browser,
-                                           capture_fn=capture_fn)
+                                           capture_fn=capture, match=match, clicks=clicks,
+                                           check_terms=check_terms)
         except ValueError as error:
             verdict = Verdict(url, needle, "error", f"Bad row: {error}")
         except Exception as error:                              # a crash on one page must not lose the others

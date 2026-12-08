@@ -7,6 +7,7 @@ We never hide that the browser is automated.
 """
 import base64
 import json
+import os
 import shutil
 import time
 from dataclasses import dataclass, field
@@ -31,6 +32,7 @@ class Candidate:
     post_data: str | None = None
     body_has_needle: bool = False
     json_paths: list[str] = field(default_factory=list)
+    approx: str = ""                     # "cents" / "key": matched, but not as an exact value
 
 
 @dataclass
@@ -41,6 +43,8 @@ class CaptureResult:
     browser: str = ""
     error: str | None = None
     blocked: str | None = None          # the rendered page is a bot-protection page (name of the protection)
+    clicked: list[str] = field(default_factory=list)       # selectors that were really clicked
+    click_notes: list[str] = field(default_factory=list)   # selectors refused (and why) or not found
 
 
 # ---------- pure functions (tested offline) ----------
@@ -71,22 +75,89 @@ def parse_performance_log(entries: list[dict]) -> list[Candidate]:
             for rid, r in requests.items() if r["type"] in API_TYPES and r["status"] is not None]
 
 
-def analyze_body(candidate: Candidate, body: str, needle: Needle) -> None:
-    """Does the answer contain the needle? If it is JSON, where (JSON path)?"""
+def analyze_body(candidate: Candidate, body: str, needle: Needle, mode: str = "value") -> None:
+    """Does the answer contain the needle? If it is JSON, where (JSON path)? Falls back to cents for a decimal price."""
     try:
         data = json.loads(body)
     except ValueError:
-        candidate.body_has_needle = bool(needle.search(body))
+        candidate.body_has_needle = mode == "value" and bool(needle.search(body))
         return
-    hits = find_in_json(data, needle)
+    hits = find_in_json(data, needle, mode=mode)
+    if not hits and mode == "value":
+        hits = find_in_json(data, needle, mode="cents")          # 24.90 stored as 2490
     candidate.json_paths = [hit.path for hit in hits]
+    candidate.approx = hits[0].approx if hits else ""
     candidate.body_has_needle = bool(hits)
 
 
 def rank(candidates: list[Candidate]) -> list[Candidate]:
     """Best first: contains the needle, then GET (replayable), then JSON, then the shortest URL."""
-    return sorted(candidates, key=lambda c: (not c.body_has_needle, c.method != "GET",
+    return sorted(candidates, key=lambda c: (not c.body_has_needle, bool(c.approx), c.method != "GET",
                                              "json" not in c.mime.lower(), len(c.url)))
+
+
+# ---------- safe clicks: a person opens a tab or "show more"; the tool never buys, logs in or submits ----------
+
+MAX_CLICKS = 3
+_RISKY_WORDS = (
+    "buy", "purchase", "order", "checkout", "check out", "pay", "cart", "basket", "bag", "delete", "remove", "cancel",
+    "unsubscribe", "subscribe", "sign in", "signin", "sign up", "signup", "log in", "login", "logout", "log out",
+    "register", "submit", "send", "confirm", "reserve", "book now", "donate", "vote", "follow", "post", "publish",
+    "upload", "download", "install", "password", "accept all", "wishlist", "like",
+    "acheter", "commander", "payer", "panier", "supprimer", "annuler", "valider", "connexion", "se connecter",
+    "inscri", "envoyer", "r\u00e9server", "reserver", "t\u00e9l\u00e9charger", "telecharger", "abonner",
+)
+_SAFE_TAGS = {"a", "button", "div", "span", "li", "summary", "label", "details", "p", "h1", "h2", "h3", "h4", "td", "tr",
+              "th", "img", "section", "article", "ul"}
+_INFO_JS = """
+const el = document.querySelector(arguments[0]); if (!el) return null;
+const form = el.closest('form'); const r = el.getBoundingClientRect();
+const label = [el.getAttribute('aria-label'), el.getAttribute('title'), el.id, el.getAttribute('name'),
+               (el.className && el.className.toString()) || ''].filter(Boolean).join(' ');
+return {tag: el.tagName.toLowerCase(), type: (el.getAttribute('type') || '').toLowerCase(),
+        text: (el.innerText || el.value || '').slice(0, 80), label: label.slice(0, 160),
+        href: el.getAttribute('href'), inForm: !!form, role: (el.getAttribute('role') || '').toLowerCase(),
+        visible: r.width > 0 && r.height > 0};
+"""
+
+
+def click_refusal(info: dict | None) -> str | None:
+    """Why this element must NOT be clicked (None = safe). Conservative on purpose: when in doubt, refuse."""
+    import re
+    if not info:
+        return "no element matches this selector"
+    if not info.get("visible"):
+        return "the element is not visible (a person could not click it)"
+    tag, kind = info.get("tag", ""), info.get("type", "")
+    if tag in ("input", "select", "textarea") or kind in ("submit", "password", "file", "image", "reset"):
+        return f"a form field or submit control (<{tag} type={kind or '-'}>): the tool never fills or submits forms"
+    if tag == "button" and info.get("inForm") and kind != "button":
+        return "a button inside a form that submits it: the tool never submits forms"
+    if tag not in _SAFE_TAGS and info.get("role") not in ("button", "tab", "link", "menuitem"):
+        return f"<{tag}> is not an ordinary clickable element"
+    href = (info.get("href") or "").strip().lower()
+    if href and not (href.startswith("#") or href.startswith("javascript:")):
+        return "a link that navigates to another page: every page needs its own robots.txt check, so give that URL instead"
+    words = f" {info.get('text', '')} {info.get('label', '')} ".lower()
+    for word in _RISKY_WORDS:
+        if re.search(r"(?<![a-z])" + re.escape(word), words):
+            return f"it looks like an action with consequences ('{word}'): the tool only opens read-only content"
+    return None
+
+
+def _do_clicks(driver, selectors, result, sleep) -> None:
+    """Click at most MAX_CLICKS elements; looks at 2x as many selectors so a refused one does not use up a click."""
+    for selector in (selectors or [])[:MAX_CLICKS * 2]:
+        if len(result.clicked) >= MAX_CLICKS:
+            break
+        info = driver.execute_script(_INFO_JS, selector)
+        reason = click_refusal(info)
+        if reason:
+            result.click_notes.append(f"{selector}: not clicked, {reason}")
+            continue
+        driver.execute_script("document.querySelector(arguments[0]).click()", selector)
+        result.clicked.append(selector)
+        sleep(1.5)                                       # let the page ask its API
 
 
 # ---------- the browser part ----------
@@ -109,6 +180,8 @@ def find_browser() -> str | None:
 
 def make_driver(browser: str = "auto", headless: bool = True):
     from selenium import webdriver                      # imported here: layers 0-2 work without Selenium
+    if browser == "auto":                               # APIFINDER_BROWSER=chrome|edge forces a choice (used by the CI)
+        browser = os.environ.get("APIFINDER_BROWSER", "auto")
     name = find_browser() if browser == "auto" else browser
     if name is None:
         raise RuntimeError("no Chrome or Edge found")
@@ -118,6 +191,9 @@ def make_driver(browser: str = "auto", headless: bool = True):
     options.add_argument(f"--user-agent={config.USER_AGENT}")       # honest, in the browser too
     options.add_argument("--blink-settings=imagesEnabled=false")    # a browser is heavy: no images
     options.add_argument("--disable-gpu")
+    options.add_argument("--disable-dev-shm-usage")                 # small /dev/shm in containers and CI
+    if hasattr(os, "geteuid") and os.geteuid() == 0:               # Chrome refuses to start as root without this
+        options.add_argument("--no-sandbox")
     options.page_load_strategy = "eager"                            # we wait for the value ourselves: do not wait for ads
     for key in ("goog:loggingPrefs", "ms:loggingPrefs"):
         options.set_capability(key, {"performance": "ALL"})
@@ -139,7 +215,8 @@ def _fetch_body(driver, request_id: str) -> str | None:
 
 
 def capture(url: str, needle: Needle, browser: str = "auto", headless: bool = True, wait_seconds: float = 15,
-            driver_factory=None, sleep=time.sleep) -> CaptureResult:
+            driver_factory=None, sleep=time.sleep, mode: str = "value",
+            clicks: list[str] | None = None) -> CaptureResult:
     """Load `url` once, wait until the needle is visible, return the calls ranked (needle-bearing first)."""
     started = time.perf_counter()
     result = CaptureResult()
@@ -148,6 +225,9 @@ def capture(url: str, needle: Needle, browser: str = "auto", headless: bool = Tr
         driver = (driver_factory or (lambda: make_driver(browser, headless)))()
         result.browser = getattr(driver, "_finder_browser", "browser")
         driver.get(url)
+        if clicks:
+            sleep(1.0)                                   # let the page build its buttons first
+            _do_clicks(driver, clicks, result, sleep)
         deadline = time.monotonic() + wait_seconds
         scrolled = False
         text = ""
@@ -170,7 +250,7 @@ def capture(url: str, needle: Needle, browser: str = "auto", headless: bool = Tr
         for candidate in candidates:
             body = _fetch_body(driver, candidate.request_id)
             if body is not None:
-                analyze_body(candidate, body, needle)
+                analyze_body(candidate, body, needle, mode)
         result.candidates = rank(candidates)
     except Exception as error:
         result.error = f"{type(error).__name__}: {str(error).splitlines()[0] if str(error) else ''}".strip()

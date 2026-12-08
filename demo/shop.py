@@ -12,6 +12,7 @@ One product (Oversized Polo, price 1499) shown in five ways, one per layer:
 That gives the tool something to find: the MINIMAL headers the API needs.
 """
 import json
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -37,16 +38,45 @@ MANY = ("<html><head><link rel='alternate' type='application/rss+xml' href='/fee
 BLOCKED = ("<html><head><title>Just a moment...</title></head><body><div id='cf-browser-verification'>"
            "Checking your browser before accessing the site.</div></body></html>")
 WALL_LIST = [{"id": n, "name": f"Item {n}", "price": 100 + n} for n in range(1, 31)]
-PAGES = {"/p/many": MANY, "/p/static": STATIC, "/p/embedded": EMBEDDED, "/p/hidden": HIDDEN, "/p/browseronly": BROWSER_ONLY,
+CLICK = """<html><body><h1>Oversized Polo</h1><p>Price hidden until you open the price tab.</p>
+<button id="show" onclick="fetch('/api/product/42', {headers: {'X-Requested-With': 'fetch'}}).then(r => r.json()).then(d => { document.getElementById('p').textContent = '\u20b9 ' + d.price; })">Show price</button>
+<button id="buy" onclick="fetch('/api/buy', {method: 'POST'})">Buy now</button>
+<a id="nav" href="/private/page">Details page</a><span id="p"></span></body></html>"""
+SPLIT = ("<html><body><p class='price'>$<b>24</b>.<small>90</small></p>"
+         "<table><tr><td>14</td><td>99</td></tr></table></body></html>")
+LOGIN = ("<html><body><h1>Sign in</h1><form method='post' action='/session'><input name='user'>"
+         "<input type='password' name='pw'><button type='submit'>Sign in</button></form></body></html>")
+WITH_TERMS = ("<html><body><h1>Oversized Polo</h1><span class='price'>1499</span>"
+              "<footer><a href='/privacy'>Privacy</a> <a href='/terms'>Terms of use</a></footer></body></html>")
+TERMS = ("<html><body><h1>Terms of use</h1><p>Welcome to the shop. Prices may change at any time.</p>"
+         "<p>You may not use any robot, spider, scraper or other automated means to access the Service "
+         "without our prior written permission.</p><p>Our public API is described on the developer page.</p></body></html>")
+TERMS_FR = ("<html><body><h1>Conditions g\u00e9n\u00e9rales</h1><p>Il est interdit d'utiliser des robots ou toute m\u00e9thode "
+            "d'extraction automatique de donn\u00e9es sans autorisation \u00e9crite.</p></body></html>")
+TERMS_SILENT = ("<html><body><h1>Terms</h1><p>Your subscription will not automatically cancel. We do not sell your "
+                "personal data to third parties. Returns are accepted within 30 days.</p></body></html>")
+WITH_TERMS_FR = "<html><body><span class='price'>1499</span><a href='/cgu'>Conditions g\u00e9n\u00e9rales</a></body></html>"
+WITH_TERMS_SILENT = "<html><body><span class='price'>1499</span><a href='/terms-silent'>Terms &amp; Conditions</a></body></html>"
+WITH_TERMS_PRIVATE = "<html><body><span class='price'>1499</span><a href='/private/terms'>Terms of use</a></body></html>"
+CENTS_PAGE = ('<html><body><div id="__next"></div><script id="__NEXT_DATA__" type="application/json">'
+              '{"props":{"pageProps":{"product":{"name":"Lamp","price":2490}}}}</script></body></html>')
+HIDDEN_CENTS = """<html><body><span id="p">Loading...</span>
+<script>setTimeout(() => fetch('/api/cents').then(r => r.json()).then(d => {
+  document.getElementById('p').textContent = '\u20b9 ' + (d.price / 100).toFixed(2); }), 300);</script></body></html>"""
+PAGES = {"/p/split": SPLIT, "/p/login": LOGIN, "/p/withterms": WITH_TERMS, "/terms": TERMS, "/cgu": TERMS_FR,
+         "/terms-silent": TERMS_SILENT, "/p/withterms-fr": WITH_TERMS_FR, "/p/withterms-silent": WITH_TERMS_SILENT,
+         "/p/withterms-private": WITH_TERMS_PRIVATE, "/p/cents": CENTS_PAGE, "/p/hidden-cents": HIDDEN_CENTS,
+         "/p/click": CLICK, "/p/many": MANY, "/p/static": STATIC, "/p/embedded": EMBEDDED, "/p/hidden": HIDDEN, "/p/browseronly": BROWSER_ONLY,
          "/private/page": STATIC}
 ROBOTS = "User-agent: *\nDisallow: /private\n"
 
 
-REDIRECTS = {"/go-ok": "/p/static", "/go-private": "/private/page", "/loop": "/loop"}    # real HTTP redirects, for tests
+REDIRECTS = {"/go-login": "/login", "/go-ok": "/p/static", "/go-private": "/private/page", "/loop": "/loop"}    # real HTTP redirects, for tests
 
 
 class Handler(BaseHTTPRequestHandler):
     seen: list = []                                      # every path requested (tests check what was NOT fetched)
+    posts: list = []                                     # every POST received: tests check the tool never sends one
     flaky_calls = 0                                      # /p/flaky answers 503 once, then works
 
     def log_message(self, *args):                       # keep the demo output clean
@@ -60,6 +90,10 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def do_POST(self):
+        Handler.posts.append(self.path)
+        self._send(200, json.dumps({"ok": True}), "application/json")
+
     def do_GET(self):
         path = self.path.split("?")[0]
         Handler.seen.append(path)
@@ -70,6 +104,15 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
         elif path == "/robots.txt":
             self._send(200, ROBOTS, "text/plain")
+        elif path == "/login":
+            self._send(200, LOGIN, "text/html; charset=utf-8")
+        elif path == "/api/secret":
+            self._send(401, json.dumps({"error": "unauthorized"}), "application/json")
+        elif path == "/api/cents":
+            self._send(200, json.dumps({"price": 2490, "currency": "EUR"}), "application/json")
+        elif path == "/api/keys":
+            self._send(200, json.dumps({"release": {"tag_name": "v2.1", "assets": [{"download_count": 7}]}}),
+                       "application/json")
         elif path == "/ajax/fragment":
             self._send(200, "<div class='product'><h2>Chaz Kangeroo Hoodie</h2><span>$52</span></div>", "text/html")
         elif path == "/file.pdf":
@@ -101,6 +144,10 @@ class Handler(BaseHTTPRequestHandler):
 def start(port: int = 0):
     """Start the shop in a background thread. Returns (server, base_url). Stop it with server.shutdown()."""
     class QuietServer(ThreadingHTTPServer):
+        # On Windows SO_REUSEADDR lets a SECOND server bind a port that is already in use (an old copy keeps answering
+        # with old code). Without it the second start fails and we pick the next port.
+        allow_reuse_address = os.name != "nt"
+
         def handle_error(self, request, client_address):     # browsers drop connections: not worth a traceback
             pass
 

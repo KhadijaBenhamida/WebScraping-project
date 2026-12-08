@@ -27,7 +27,7 @@ def load(path: Path) -> list[dict]:
         return list(csv.DictReader(handle))
 
 
-def run_generated_code(code: str, needle: str) -> str:
+def run_generated_code(code: str, needle: str, match: str = "value") -> str:
     """Run the script the tool produced (one more polite request) and check that it really prints the value."""
     time.sleep(2)
     out = io.StringIO()
@@ -36,19 +36,26 @@ def run_generated_code(code: str, needle: str) -> str:
             exec(compile(code, "<generated>", "exec"), {"__name__": "generated"})
     except Exception as error:
         return f"FAIL {type(error).__name__}"
-    return "ok" if Needle(needle).search(out.getvalue()) else "FAIL no value"
+    printed = out.getvalue()
+    if match == "key":                                           # the script prints the VALUE stored under the field name
+        return "ok" if printed.strip() else "FAIL no value"
+    return "ok" if Needle(needle).search(printed) else "FAIL no value"
 
 
 def run_one(row: dict, run_code: bool = True) -> dict:
     started = time.perf_counter()
     code = "-"
     try:
-        verdict = triage(row["url"], row["needle"], session=SESSION, use_browser=row["browser"] == "1")
+        clicks = [c.strip() for c in (row.get("click") or "").split("|") if c.strip()]
+        verdict = triage(row["url"], row["needle"], session=SESSION, use_browser=row["browser"] == "1",
+                         match=(row.get("match") or "value"), clicks=clicks, check_terms=(row.get("terms") or "") == "1")
         got, requests_used = verdict.layer, verdict.requests_used
         detail = (verdict.evidence[-1] if verdict.evidence else verdict.recommendation)[:110]
         extra = "; ".join(verdict.warnings[:2])
+        if verdict.terms_verdict:
+            detail = f"terms: {verdict.terms_verdict} | {detail}"
         if run_code and verdict.python_code:
-            code = run_generated_code(verdict.python_code, row["needle"])
+            code = run_generated_code(verdict.python_code, row["needle"], row.get("match") or "value")
     except ValueError as error:                                 # a needle the tool refuses is a bad row, not a bug
         got, requests_used, detail, extra = "BADROW", 0, str(error)[:110], ""
     except Exception as error:                                  # a crash is a bug in the tool: record it
@@ -59,12 +66,26 @@ def run_one(row: dict, run_code: bool = True) -> dict:
             "detail": detail, "warnings": extra, "code": code}
 
 
+SANDBOX_HOSTS = ("toscrape.com", "scrapethissite.com", "webscraper.io", "scrapingcourse.com", "oxylabs.io",
+                 "the-internet.herokuapp.com", "httpbin.org", "jsonplaceholder.typicode.com", "example.com", "example.org",
+                 "fakestoreapi.com", "dummyjson.com", "127.0.0.1", "localhost", "nowsecure.nl")
+
+
+def is_sandbox(url: str) -> bool:
+    host = url.split("/")[2] if "//" in url else url
+    return host.endswith(SANDBOX_HOSTS)
+
+
 def write_markdown(results: list[dict], path: Path) -> None:
     scored = [r for r in results if r["ok"] is not None]
     good = sum(r["ok"] for r in scored)
     lines = [f"# Live test on real websites ({time.strftime('%Y-%m-%d')})", "",
              f"{len(results)} URLs, {len(scored)} scored: **{good} as expected**, {len(scored) - good} different. "
              f"{sum(r['requests'] for r in results)} HTTP requests in total (browser page loads count as 1).", "",
+             f"By kind: {sum(is_sandbox(r['url']) for r in results)} practice sandboxes and test APIs, "
+             f"{sum(not is_sandbox(r['url']) for r in results)} real production sites or APIs "
+             f"(of which {sum((not is_sandbox(r['url'])) and r['got'] in ('refused', 'blocked', 'login_wall') for r in results)} "
+             f"ended as refused / blocked / login wall).", "",
              "| # | URL | needle | expected | got | ok | code | req | s | detail |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in results:
         mark = "?" if r["ok"] is None else ("yes" if r["ok"] else "**NO**")

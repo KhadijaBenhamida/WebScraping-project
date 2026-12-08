@@ -12,9 +12,10 @@ from dataclasses import dataclass, field
 
 import requests
 
-from . import blocks, config, fetch, hints, l3_network, l4_replay, legal, snippet
+from . import blocks, config, fetch, hints, l3_network, l4_replay, legal, snippet, terms
 from .l1_html import search_html
-from .l2_embedded import find_in_json, search_embedded
+from .l1_html import L1Result
+from .l2_embedded import _short, find_in_json, search_embedded
 from .needle import Needle
 
 RECOMMENDATION = {
@@ -31,6 +32,9 @@ RECOMMENDATION = {
     "L3_post": ("A hidden API returns the value, but it is a POST call. The tool never sends POST requests (they can "
                 "change something on the server), so it was NOT replayed. The script below is the call the browser made: "
                 "check it yourself, and read the site's terms before using it."),
+    "login_wall": ("This content is behind a login. The tool never logs in, never uses your cookies and never guesses "
+                   "passwords. If you have an account, look for the site's official API (it gives you your own key) "
+                   "or ask the owner for an export."),
     "blocked": ("The site answered with a bot-protection page. Stop here: the tool never solves or bypasses these. "
                 "Look for an official API, a data export, or ask the owner for permission."),
     "L3_L4": ("Not in the raw HTML nor in embedded data: it arrives later through JavaScript. Run again with "
@@ -42,7 +46,7 @@ RECOMMENDATION = {
 class Verdict:
     url: str
     needle: str
-    layer: str                      # refused | error | blocked | L1 | L2 | api_direct | L3 | L3_post | L4 | api_forbidden | not_found | L3_L4
+    layer: str                      # refused | error | blocked | login_wall | L1 | L2 | api_direct | L3 | L3_post | L4 | api_forbidden | not_found | L3_L4
     recommendation: str
     evidence: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -61,6 +65,9 @@ class Verdict:
     curl: str | None = None                         # the same call for a terminal (API layers)
     params: list[str] = field(default_factory=list)         # paging parameters seen in the API address
     alternatives: list[str] = field(default_factory=list)   # feeds / sitemaps found for free
+    terms_url: str | None = None                    # the terms-of-use page the tool read (check_terms=True)
+    terms_verdict: str = ""                         # prohibits | mentions | silent | unread | no_link
+    terms: list[str] = field(default_factory=list)  # the sentences about automated access, quoted
 
 
 def make_session() -> requests.Session:
@@ -81,12 +88,30 @@ def _api_extras(verdict: Verdict, path: str) -> Verdict:
     return verdict
 
 
-def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, capture_fn, replay_fn) -> Verdict:
+_CENTS_WARNING = ("The value was matched as WHOLE CENTS ({value} for {needle}). That is right only if this site stores "
+                  "prices in cents: check it on the page before you rely on it.")
+_KEY_NOTE = "The needle was matched as a FIELD NAME (match=key): the evidence shows the value stored under it."
+
+
+def _approx_warning(approx: str, value, needle) -> list[str]:
+    if approx == "cents":
+        return [_CENTS_WARNING.format(value=value, needle=needle.raw)]
+    if approx == "key":
+        return [_KEY_NOTE]
+    return []
+
+
+def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, capture_fn, replay_fn,
+                    mode: str = "value", clicks=None) -> Verdict:
     """Layers 3 and 4: only reached when the page needs JavaScript."""
     sleep(config.DELAY_SECONDS)                                   # the page was just downloaded: pause before the browser
-    capture = (capture_fn or l3_network.capture)(url, needle)
+    capture = (capture_fn or (lambda u, n: l3_network.capture(u, n, mode=mode, clicks=clicks)))(url, needle)
     used += 1                                                     # one page load in the browser
     verdict_base = {**verdict_base, "requests_used": used}
+    notes = list(getattr(capture, "click_notes", []))
+    if notes:
+        verdict_base["warnings"] = [*verdict_base["warnings"], *notes]
+    done = list(getattr(capture, "clicked", []))
     if capture.error:
         return Verdict(**verdict_base, layer="error",
                        recommendation=f"The browser step failed ({capture.error}).")
@@ -103,9 +128,12 @@ def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, captu
                        browser_seconds=capture.seconds)
 
     path = best.json_paths[0] if best.json_paths else ""
+    verdict_base["warnings"] = [*verdict_base["warnings"], *_approx_warning(best.approx, "a number", needle)]
     shown = f" (JSON path: {path})" if path else ""
     evidence = [f"{capture.browser} recorded {len(capture.candidates)} API call(s); this one answers with the value: "
                 f"{best.method} {best.url}{shown}"]
+    if done:
+        evidence.insert(0, "Clicked (read-only, as you asked): " + ", ".join(done))
     sleep(config.DELAY_SECONDS)
     api_decision = legal.check(best.url, session, sleep=sleep)    # the API has its own robots.txt (other host? other path?)
     used += 1
@@ -139,10 +167,71 @@ def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, captu
 
 
 def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_browser: bool = False,
-           capture_fn=None, replay_fn=None) -> Verdict:
-    """Run the layers on `url`. Raises ValueError if the needle is too risky (empty, too short)."""
-    needle = Needle(needle_text)
+           capture_fn=None, replay_fn=None, match: str = "value", clicks: list[str] | None = None,
+           check_terms: bool = False) -> Verdict:
+    """Run the layers on `url`. Raises ValueError if the needle is too risky (empty, too short).
+
+    match="value" (default): the needle is a value you see. match="key": it is a FIELD NAME in JSON ("tag_name").
+    clicks: CSS selectors of read-only elements to click first (tabs, "show more"); risky ones are refused.
+    check_terms: also find and read the site's terms of use (one more request, only if robots.txt allows it) and quote
+    what they say about automated access.
+    """
     session = session or make_session()
+    ctx: dict = {}
+    verdict = _run(url, needle_text, session, sleep, use_browser, capture_fn, replay_fn, match, clicks,
+                   check_terms, ctx)
+    report = ctx.get("terms")
+    if report is not None:
+        verdict.terms_url, verdict.terms_verdict, verdict.terms = report.url or None, report.verdict, report.sentences
+        verdict.requests_used += ctx.get("terms_requests", 0)
+        if report.note:
+            verdict.warnings.append(report.note)
+        if report.verdict == "prohibits":
+            verdict.warnings.insert(0, "THE TERMS OF USE APPEAR TO FORBID AUTOMATED COLLECTION (see the quoted "
+                                       "sentences). Do not reuse this data without the owner's permission.")
+    return verdict
+
+
+def _read_terms(html: str, page_url: str, session, sleep, ctx: dict) -> None:
+    """Find and read the terms page. Every failure becomes a note: this step must never break the verdict."""
+    links = terms.find_terms_links(html, page_url)
+    if not links:
+        ctx["terms"] = terms.TermsReport(verdict="no_link",
+                                         note="No terms-of-use link found on this page: look for them yourself.")
+        return
+    link = links[0]
+    decision = legal.check(link, session, sleep=sleep)
+    ctx["terms_requests"] = ctx.get("terms_requests", 0) + 1                # its robots.txt (cached if same site)
+    if not decision.allowed:
+        ctx["terms"] = terms.TermsReport(link, "unread",
+                                         note=f"The terms page ({link}) is off limits to robots ({decision.reason}): "
+                                              f"read it yourself.")
+        return
+    sleep(max(config.DELAY_SECONDS, decision.crawl_delay or 0))
+    try:
+        fetched = fetch.fetch_page(session, link, sleep)
+    except requests.RequestException as error:
+        ctx["terms"] = terms.TermsReport(link, "unread", note=f"The terms page could not be downloaded "
+                                                              f"({type(error).__name__}): read it yourself.")
+        return
+    ctx["terms_requests"] += fetched.requests_used
+    response = fetched.response
+    if fetched.refused or response.status_code != 200 or fetch.not_a_page(response):
+        ctx["terms"] = terms.TermsReport(link, "unread", note=f"The terms page ({link}) could not be read by the "
+                                                              f"tool: read it yourself.")
+        return
+    report = terms.analyze_terms(terms.visible_text(fetch.decode(response)), fetched.url)
+    if report.verdict == "silent":
+        report.note = (f"The terms page ({fetched.url}) says nothing about robots, scraping or automated access: that "
+                       f"is not permission, read it yourself.")
+    ctx["terms"] = report
+
+
+def _run(url, needle_text, session, sleep, use_browser, capture_fn, replay_fn, match, clicks, check_terms,
+         ctx) -> Verdict:
+    if match not in ("value", "key"):
+        raise ValueError("match must be 'value' or 'key'")
+    needle = Needle(needle_text)
     decision = legal.check(url, session, sleep=sleep)
     used = 1                                                    # the robots.txt request
     warnings = [] if decision.terms_reviewed else ["Terms of use not reviewed for this site: read them yourself."]
@@ -166,6 +255,9 @@ def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_brows
                        legal_reason=fetched.refused.reason, warnings=warnings, requests_used=used)
     if fetched.url != url:
         warnings.append(f"Redirected to {fetched.url} (allowed by its robots.txt).")
+    if blocks.login_redirect(url, fetched.url):
+        return Verdict(url, needle_text, "login_wall", RECOMMENDATION["login_wall"],
+                       [f"The page redirects to a sign-in address: {fetched.url}"], warnings, decision.reason, used)
     response = fetched.response
     problem = fetch.not_a_page(response)
     if problem:
@@ -180,27 +272,42 @@ def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_brows
             return Verdict(url, needle_text, "blocked", RECOMMENDATION["blocked"],
                            [f"The answer ({response.status_code}) looks like: {wall}."], warnings,
                            decision.reason, used)
+    if response.status_code == 401:
+        return Verdict(url, needle_text, "login_wall", RECOMMENDATION["login_wall"],
+                       ["The server answered 401: it asks for credentials."], warnings, decision.reason, used)
     if response.status_code != 200:
         note = "A challenge or block is a signal to stop, not to bypass." if response.status_code in (403, 429) else ""
+        if response.status_code == 202:
+            note = ("202 means accepted but no content: some sites answer it to unknown robots while a bot check runs. "
+                    "Stop here; do not retry in a loop.")
         return Verdict(url, needle_text, "error", f"The page answered {response.status_code}. {note}".strip(),
                        legal_reason=decision.reason, warnings=warnings, requests_used=used)
 
     if is_json:                                                  # the URL is an API, not a page
         try:
-            hits = find_in_json(json.loads(text), needle)
+            data = json.loads(text)
         except ValueError:
-            hits = []
+            data = None
+        hits = find_in_json(data, needle, mode=match) if data is not None else []
+        if not hits and match == "value" and data is not None:
+            hits = find_in_json(data, needle, mode="cents")      # 24.90 stored as 2490
         if hits:
-            evidence = [f"{h.path} = {h.value!r}" for h in hits[:5]]
-            verdict = Verdict(url, needle_text, "api_direct", RECOMMENDATION["api_direct"], evidence, warnings,
+            evidence = [f"{h.path} = {_short(h.value)!r}" for h in hits[:5]]
+            verdict = Verdict(url, needle_text, "api_direct", RECOMMENDATION["api_direct"], evidence,
+                              [*warnings, *_approx_warning(hits[0].approx, hits[0].value, needle)],
                               decision.reason, used)
             return _api_extras(verdict, hits[0].path)
-        return Verdict(url, needle_text, "not_found", RECOMMENDATION["not_found"],
-                       ["The URL answers with JSON, but the needle is not in it. (The tool searches VALUES, not "
-                        "key names.)"], warnings, decision.reason, used)
+        evidence = ["The URL answers with JSON, but the needle is not in it."]
+        if match == "value" and data is not None and find_in_json(data, needle, mode="key"):
+            evidence.append("The word IS a field name in this JSON: run again with --match key to find where.")
+        return Verdict(url, needle_text, "not_found", RECOMMENDATION["not_found"], evidence, warnings,
+                       decision.reason, used)
 
+    if check_terms:
+        sleep(config.DELAY_SECONDS)
+        _read_terms(text, fetched.url, session, sleep, ctx)
     extra = dict(alternatives=hints.alternatives(text, fetched.url, decision.sitemaps))
-    l1 = search_html(text, needle)
+    l1 = search_html(text, needle) if match == "value" else L1Result(False)      # a field name is not on screen
     if l1.found:
         first = l1.hits[0]
         evidence = [f"{len(l1.hits)} match(es) in the HTML. First: <{first.tag}> ...{first.snippet}..."]
@@ -212,7 +319,9 @@ def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_brows
         return Verdict(url, needle_text, "L1", RECOMMENDATION["L1"], evidence, warnings, decision.reason, used,
                        selector=first.selector, python_code=code, **extra)
 
-    l2 = search_embedded(text, needle)
+    l2 = search_embedded(text, needle, match)
+    if not l2.found and match == "value":
+        l2 = search_embedded(text, needle, "cents")                # 24.90 stored as 2490 inside the page data
     if l2.found:
         if l2.raw_only:
             evidence = [f"{len(l2.hits)} match(es) in script text. First: ...{h.value}..." for h in l2.hits[:1]]
@@ -221,20 +330,26 @@ def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_brows
                                 "only shown after an action (click, delay). Check it is the data you want.")
             return Verdict(url, needle_text, "L2", RECOMMENDATION["L2_raw"], evidence, warnings, decision.reason,
                            used, **extra)
-        evidence = [f"{hit.source} -> {hit.path} = {hit.value!r}" for hit in l2.hits[:5]]
+        evidence = [f"{hit.source} -> {hit.path} = {_short(hit.value)!r}" for hit in l2.hits[:5]]
         top = l2.hits[0]
+        warnings.extend(_approx_warning(top.approx, top.value, needle))
         code = snippet.python_code("L2", fetched.url, source=top.source, path=top.path)
         return Verdict(url, needle_text, "L2", RECOMMENDATION["L2"], evidence, warnings, decision.reason, used,
                        json_path=top.path, python_code=code, **extra)
 
+    if blocks.login_form(text):
+        return Verdict(url, needle_text, "login_wall", RECOMMENDATION["login_wall"],
+                       ["The page is a sign-in form (a password field) and the value is not on it."], warnings,
+                       decision.reason, used, **extra)
     searched = (f"Searched the HTML (text and attributes), {l2.blobs_scanned} embedded JSON document(s) and the "
                 f"script text: no match.")
+    use_browser = use_browser or bool(clicks)                    # asking for clicks means asking for the browser
     if not use_browser:
         return Verdict(url, needle_text, "L3_L4", RECOMMENDATION["L3_L4"], [searched], warnings, decision.reason, used,
                        **extra)
 
     base = dict(url=url, needle=needle_text, warnings=warnings, legal_reason=decision.reason)
-    verdict = _browser_layers(base, url, needle, session, sleep, used, capture_fn, replay_fn)
+    verdict = _browser_layers(base, url, needle, session, sleep, used, capture_fn, replay_fn, match, clicks)
     verdict.evidence.insert(0, searched)
     verdict.alternatives = extra["alternatives"]
     return verdict

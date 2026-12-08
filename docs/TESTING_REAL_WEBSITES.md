@@ -21,7 +21,8 @@ You should see `(.venv)` at the start of the line. If PowerShell refuses to acti
 
 **Never**
 - Pages behind a login, anything with personal data (profiles, emails), pages a site forbids to robots.
-- A site whose terms of use forbid robots. The tool reads `robots.txt` for you but **cannot read the terms**.
+- A site whose terms of use forbid robots. The tool reads `robots.txt` for you; add `--check-terms` to get the
+  sentences about robots quoted (a person still decides).
 - Loops over many pages. One URL at a time, a few runs per site.
 
 ## 2. Pick the needle (the most important step)
@@ -41,7 +42,8 @@ is fine, but a needle like `2024` can match a year instead of a price.
 
 In your browser open `https://THE-SITE/robots.txt` and look for `Disallow:` lines that cover your page. The tool
 does the same check automatically (including wildcards like `/search*`) and refuses, but you should know why.
-Then skim the site's terms of use for the words "robot", "scrape", "automated".
+Then run with `--check-terms` (or tick "Read the terms of use" in the interface): it quotes the terms sentences about
+robots, scraping and automated access. If it says it prohibits them, stop.
 
 ## 4. Run the tool
 
@@ -56,6 +58,10 @@ If the verdict says "not in the raw HTML ... Run again with --browser", then:
 ```powershell
 apifinder "http://quotes.toscrape.com/scroll" --needle "process of our thinking" --browser
 ```
+Value hidden behind a button or tab? Name it: `--click ".year-link"` (max 3 clicks, read-only; buy / sign in / submit
+are refused). A field name instead of a value? `--needle tag_name --match key`. A login wall? The tool stops: use the
+site's official API with your own key.
+
 Add `--show` to watch the browser, `--json` for machine-readable output, `--browser-name edge` or `chrome` to choose.
 The first browser run may download the browser driver (needs internet once, about 30 s).
 
@@ -112,7 +118,7 @@ report.
 
 ### Large live campaign (124 URLs, `python -m benchmark.live_test`)
 
-The full list is in `benchmark/live_sites.csv`, the table of the last run in `benchmark/live_results.md`
+The full list is in `benchmark/live_sites.csv`, the tables of the last runs in `benchmark/live_results.md` (rows 1-124) and `benchmark/live_results_v0.3.md` (rows 125-179: clicks, terms, production sites)
 (about 20 minutes: 3 s pause between sites, robots.txt gate on every one, one shared session so each site's
 robots.txt is read once). Result: **124 URLs, 259 HTTP requests, 29 refused by robots.txt, 2 blocked by a bot wall,
 81 generated scripts executed and every one printed the needle, 115 scored rows with no unexplained difference.**

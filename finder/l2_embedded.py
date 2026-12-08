@@ -30,6 +30,7 @@ class JsonHit:
     path: str
     value: Any
     markup: bool = False    # raw script hit that sits inside HTML written by the script (a template, maybe shown later)
+    approx: str = ""        # "cents" (2490 for 24.90) or "key" (the needle is a field name): not an exact value match
 
 
 @dataclass
@@ -67,8 +68,15 @@ def extract_blobs(html: str) -> list[Blob]:
     return blobs
 
 
-def find_in_json(data: Any, needle: Needle, source: str = "") -> list[JsonHit]:
-    """Every JSON path whose value contains the needle."""
+def _short(value: Any) -> Any:
+    """A key hit can point at a big object: keep the evidence readable."""
+    if isinstance(value, (dict, list)):
+        return ("{...}" if isinstance(value, dict) else "[...]") + f" ({len(value)} item(s))"
+    return value
+
+
+def find_in_json(data: Any, needle: Needle, source: str = "", mode: str = "value") -> list[JsonHit]:
+    """Every JSON path that matches. mode: "value" (default), "cents" (2490 for 24.90) or "key" (a field name)."""
     hits: list[JsonHit] = []
 
     def walk(node: Any, path: str, depth: int) -> None:
@@ -76,12 +84,17 @@ def find_in_json(data: Any, needle: Needle, source: str = "") -> list[JsonHit]:
             return
         if isinstance(node, dict):
             for key, value in node.items():
-                walk(value, f"{path}.{key}" if path else str(key), depth + 1)
+                child = f"{path}.{key}" if path else str(key)
+                if mode == "key" and needle.matches_key(key):
+                    hits.append(JsonHit(source, child, _short(value), approx="key"))
+                walk(value, child, depth + 1)
         elif isinstance(node, list):
             for index, value in enumerate(node):
                 walk(value, f"{path}[{index}]", depth + 1)
-        elif needle.matches_scalar(node):
+        elif mode == "value" and needle.matches_scalar(node):
             hits.append(JsonHit(source, path, node))
+        elif mode == "cents" and needle.matches_cents(node):
+            hits.append(JsonHit(source, path, node, approx="cents"))
 
     walk(data, "", 0)
     return hits
@@ -104,12 +117,12 @@ def search_script_text(html: str, needle: Needle) -> list[JsonHit]:
     return hits
 
 
-def search_embedded(html: str, needle: Needle) -> L2Result:
+def search_embedded(html: str, needle: Needle, mode: str = "value") -> L2Result:
     blobs = extract_blobs(html)
     hits: list[JsonHit] = []
     for blob in blobs:
-        hits.extend(find_in_json(blob.data, needle, blob.source))
-    if hits:
-        return L2Result(True, hits[:MAX_HITS], len(blobs))
+        hits.extend(find_in_json(blob.data, needle, blob.source, mode))
+    if hits or mode != "value":                    # raw script text only makes sense for an exact value
+        return L2Result(bool(hits), hits[:MAX_HITS], len(blobs))
     raw = search_script_text(html, needle)
     return L2Result(bool(raw), raw, len(blobs), raw_only=bool(raw))

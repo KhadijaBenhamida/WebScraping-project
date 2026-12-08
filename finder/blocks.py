@@ -6,6 +6,9 @@ does not want automated access on this path; stop, look for an official API or a
 We never solve, bypass or hide from these (that is outside this tool by design).
 """
 
+import re
+from urllib.parse import urlsplit
+
 _MARKERS = [
     ("Cloudflare challenge", ["just a moment...", "cf-browser-verification", "challenge-platform",
                               "attention required! | cloudflare", "checking your browser before accessing"]),
@@ -37,3 +40,18 @@ def detect_block(status: int, headers, text: str) -> str | None:
                 continue
             return name
     return None
+
+
+_LOGIN_PATH = re.compile(r"/(log-?in|sign-?in|signin|sso|auth|authenticate|connexion|account/login|users?/login|session/new)(/|$|\?)",
+                         re.I)
+_PASSWORD_FIELD = re.compile(r"<input[^>]+type=[\"']?password", re.I)
+
+
+def login_redirect(requested_url: str, final_url: str) -> bool:
+    """Did asking for this page end on a sign-in page? (the content is behind an account)"""
+    return requested_url != final_url and bool(_LOGIN_PATH.search(urlsplit(final_url).path + "/"))
+
+
+def login_form(text: str) -> bool:
+    """A small page whose main thing is a password field: a sign-in form, not the content."""
+    return len(text) < 60_000 and bool(_PASSWORD_FIELD.search(text))

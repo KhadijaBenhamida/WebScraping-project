@@ -27,12 +27,17 @@ def _number_regex(int_digits: str, decimals: str | None) -> re.Pattern:
     return re.compile(r"(?<![\d.,])" + body + r"(?!\d|[.,]\d)")
 
 
+def _squash(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
 class Needle:
     def __init__(self, raw: str):
         raw = (raw or "").strip()
         if not raw:
             raise ValueError("the needle is empty")
         self.raw = raw
+        self.cents: int | None = None
         cleaned = _CURRENCY.sub("", raw).strip()
         match = _NUMBER.fullmatch(cleaned)
         if match:
@@ -41,6 +46,9 @@ class Needle:
             if len(int_digits.lstrip("0")) < 3 and not match.group(2):
                 raise ValueError("number too short: it would match by accident. Use 3+ digits or a decimal (19.99)")
             self._regex = _number_regex(int_digits, match.group(2))
+            # a decimal price (24.90) may be stored as whole cents (2490) by an API: the value in cents, else None
+            decimals = (match.group(2) or "").ljust(2, "0")
+            self.cents = int(int_digits) * 100 + int(decimals) if match.group(2) and int(match.group(2)) else None
         else:
             self.kind = "text"
             text = " ".join(raw.split())
@@ -59,6 +67,18 @@ class Needle:
         if isinstance(value, (int, float, str)):
             return bool(self._regex.search(str(value)))
         return False
+
+    def matches_cents(self, value: Any) -> bool:
+        """Is this JSON value the needle written in cents (2490 for 24.90)? Only for decimal needles, only integers."""
+        if self.cents is None or isinstance(value, bool):
+            return False
+        if isinstance(value, int):
+            return value == self.cents
+        return isinstance(value, str) and value.strip().isdigit() and int(value) == self.cents
+
+    def matches_key(self, key: Any) -> bool:
+        """Is this JSON key the needle? 'tag_name', 'tagName' and 'Tag Name' are the same key."""
+        return _squash(str(key)) == _squash(self.raw) and len(_squash(self.raw)) >= 3
 
     def __repr__(self) -> str:
         return f"Needle({self.raw!r}, {self.kind})"

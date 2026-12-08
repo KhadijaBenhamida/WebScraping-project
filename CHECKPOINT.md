@@ -102,3 +102,10 @@ retry and robots.txt cache, the `apifinder` command, licence and changelog. It w
 (29 refused by robots.txt, 2 blocked by bot walls, 81 generated scripts executed and all worked). Details:
 [CHANGELOG.md](CHANGELOG.md), [docs/TESTING_REAL_WEBSITES.md](docs/TESTING_REAL_WEBSITES.md),
 [docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md) section 5c.
+
+## Update: version 0.3 (limits solved)
+
+Safe user-named clicks (`--click`), login walls detected and never crossed, key matching (`--match key`), prices in
+cents found with a warning, terms of use read and quoted on request (`--check-terms`), real-browser CI on Chrome and
+Edge, and a live campaign that separates practice sandboxes from real production sites. Details in
+[CHANGELOG.md](CHANGELOG.md) and [docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md) section 5d.

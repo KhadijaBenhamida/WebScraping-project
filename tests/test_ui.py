@@ -56,3 +56,52 @@ def test_bad_inputs_are_refused_without_any_network(base):
     assert post(base, {"url": "file:///etc/passwd", "needle": "1499"})[0] == 400
     status, body = post(base, {"url": "http://127.0.0.1:1/x", "needle": "19"})
     assert status == 400 and "Bad needle" in body["error"]
+
+
+# ---------- the options of the interface reach the tool ----------
+def test_every_option_is_in_the_page_and_every_example_has_an_expected_shape(base):
+    with urllib.request.urlopen(base + "/") as response:
+        page = response.read().decode("utf-8")
+    for control in ('id="clicks"', 'id="key"', 'id="terms"', 'id="browser"', "Read-only clicks first"):
+        assert control in page
+    assert page.count("LOCAL +") >= 12                                 # the local demo examples
+
+
+def test_options_are_passed_to_the_triage(monkeypatch):
+    seen = {}
+
+    def fake(url, needle, **kwargs):
+        seen.update(kwargs)
+        raise RuntimeError("stop here")
+    monkeypatch.setattr(ui, "triage", fake)
+    ui.run_triage({"url": "http://127.0.0.1:1/x", "needle": "tag_name", "match": "key", "terms": True,
+                   "clicks": "#a\n\n  #b  \n#c\n#d\n#e\n#f\n#g"})
+    assert seen["match"] == "key" and seen["check_terms"] is True and seen["use_browser"] is True
+    assert seen["clicks"] == ["#a", "#b", "#c", "#d", "#e", "#f"]       # blank lines dropped, at most 6 lines
+    ui.run_triage({"url": "http://127.0.0.1:1/x", "needle": "1499", "match": "nonsense"})
+    assert seen["match"] == "value" and seen["use_browser"] is False and not seen["clicks"]
+
+
+def test_the_ladder_knows_every_verdict_the_tool_can_return():
+    from finder import triage as triage_module
+    for layer in list(triage_module.RECOMMENDATION) + ["refused", "error", "L1", "L2", "L3", "api_direct"]:
+        if layer in ("L2_raw",):
+            continue
+        assert layer in ui.STATES, f"the interface has no ladder for {layer!r}"
+
+
+def test_a_full_run_through_the_interface_with_the_local_shop(base, monkeypatch):
+    from finder import config
+    monkeypatch.setattr(config, "DELAY_SECONDS", 0)
+    shop_server, shop_url = __import__("demo.shop", fromlist=["start"]).start()
+    try:
+        status, body = post(base, {"url": shop_url + "/p/static", "needle": "1499"})
+        assert status == 200 and body["layer"] == "L1" and "span.price" in body["python_code"]
+        status, body = post(base, {"url": shop_url + "/api/keys", "needle": "tag_name", "match": "key"})
+        assert status == 200 and body["layer"] == "api_direct" and body["json_path"] == "release.tag_name"
+        status, body = post(base, {"url": shop_url + "/p/withterms", "needle": "1499", "terms": True})
+        assert status == 200 and body["terms_verdict"] == "prohibits"
+        status, body = post(base, {"url": shop_url + "/go-login", "needle": "1499"})
+        assert body["layer"] == "login_wall" and body["ladder"][0]["state"] == "stop"
+    finally:
+        shop_server.shutdown()

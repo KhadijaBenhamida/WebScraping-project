@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 - the old limits, solved the legal way
+
+Each former limit now has a conservative, tested answer (and an honest remaining boundary).
+
+| Former limit | Now |
+|---|---|
+| A value that needs a click is out of reach | `--click SELECTOR` (max 3): the tool clicks what YOU name, read-only. It refuses submit buttons, form fields, links to other pages, and anything that looks like buy / cart / sign in / delete / subscribe (English and French). Tested with a real browser: the buy button is never clicked, nothing is POSTed |
+| A value behind a login is out of reach | New `login_wall` verdict (401, redirect to a sign-in page, or a password form instead of the value). The tool NEVER logs in, never takes cookies or passwords |
+| Keys are not searched | `--match key`: the needle is a field name (`tag_name`, `tagName` and `Tag Name` are the same key). In value mode the tool now tells you when the word is a field name |
+| Prices in cents do not match | A decimal needle (24.90) is also found as whole cents (2490) in APIs, embedded data and hidden APIs, with an explicit warning to check the site really stores cents. Exact matches always win |
+| The terms of use are not read | `--check-terms`: finds the terms page, reads it only if robots.txt allows, and quotes the sentences about robots / scraping / automated access (English and French), flagging the ones that forbid it. Not legal advice. A loud warning when the terms appear to forbid automated collection |
+| Tested with Edge only | CI now runs the real-browser tests with Chrome on Linux and with Chrome and Edge on Windows. `APIFINDER_BROWSER=chrome\|edge` forces a browser |
+| Evidence was mostly sandboxes | The live campaign now reports sandboxes and production sites separately and includes ~50 more real production sites (shops, news, government, universities) |
+
+Also: a value split by inline tags (`$<b>24</b>.<small>90</small>`) is found in L1 (table cells are never glued);
+the web interface was rebuilt around all options with example buttons; two servers can no longer bind the same port
+on Windows; the interface picks the next free port when an old copy still runs.
+
 ## 0.2.0 - from a course project to a usable tool
 
 Added
