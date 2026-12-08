@@ -1,0 +1,173 @@
+# Presentation guide: Hidden API Finder
+
+Written for someone who has never done web scraping. Read parts 1 to 3 to understand, part 4 to present,
+part 5 to answer questions.
+
+---
+
+## 1. Web scraping from zero
+
+**Web scraping** = a program that collects data from websites (prices, titles, quotes) instead of a human copying it.
+
+When you open a page, three things happen:
+
+1. Your browser asks a **server** for the page. The server answers with **HTML** (the page's text and structure).
+2. The HTML may contain **JavaScript**, a small program the browser runs.
+3. That JavaScript often asks the server for more data in the background (an **API call**, answered in **JSON**, a
+   simple data format like `{"price": 1499}`) and then draws it on the page.
+
+So the number you see on screen can come from four different places. A scraper must find which one:
+
+| Where the value really is | How easy | What you use |
+|---|---|---|
+| **L1** Written in the HTML | easiest, fastest | `requests` + BeautifulSoup |
+| **L2** Hidden JSON inside the HTML (JSON-LD, `__NEXT_DATA__`) | easy | read that JSON |
+| **L3** A background API call made by JavaScript ("hidden API") | easy once found, fast | call that API directly |
+| **L4** Only created by JavaScript in the browser | hard, slow, heavy | a real browser (Selenium) |
+
+**The course rule: always try the cheapest first; a browser is the last resort.** A beginner jumps straight to the
+browser (slow, breaks easily, heavy for the website). A good scraper checks L1 to L3 first.
+
+### Vocabulary
+- **robots.txt**: a file every site publishes (`site.com/robots.txt`) saying which pages robots may visit. It is a
+  request, not a lock, but we obey it.
+- **User-Agent**: the name a program gives itself. Ours is honest ("ApiFinder, educational use"), never a fake browser.
+- **requests**: the Python library that downloads pages (no browser).
+- **BeautifulSoup**: the Python library that reads HTML.
+- **Selenium**: the Python library that drives a real browser.
+- **DevTools / Network tab / CDP**: the browser's built-in spy tool that lists every request a page makes. CDP (Chrome
+  DevTools Protocol) lets a program read that same list.
+- **XHR / Fetch**: the names of the background API calls.
+- **Headers**: extra information sent with a request. Some APIs refuse requests without a particular header.
+- **403 / 429**: "forbidden" / "too many requests". Course rule: a block is a signal to **stop**, never to bypass.
+
+---
+
+## 2. The idea of the project
+
+A **triage tool**, like a doctor's first check: given a page, it tells you the **cheapest way to scrape it**.
+
+You give it a **URL** and a **needle**: a value you can see on the page (for example the price `1499`). It looks for the
+needle layer by layer and stops at the first layer that finds it:
+
+```
+L0  robots.txt allows this URL?          no  -> STOP (page never downloaded)
+L1  needle in the visible HTML?          yes -> "requests + BeautifulSoup is enough"
+L2  needle in embedded JSON?             yes -> "read this JSON" (and the JSON path, e.g. offers.price)
+L3  needle in a background API answer?   yes -> "call this API directly" (and the minimal headers it needs)
+L4  needle only on screen                    -> "a real browser is needed"
+```
+
+Why a needle? The tool does not guess which field is "the price". You show it a value and it finds where that value lives.
+That makes the search exact, explainable and testable.
+
+The browser (L3/L4) is only opened if L1 and L2 fail, and only with `--browser`.
+
+---
+
+## 3. What each file does
+
+| File | Role |
+|---|---|
+| `finder/config.py` | Settings: honest User-Agent, 20 s timeout, 2 s pause between requests, max 30 requests, allowlist of reviewed sites |
+| `finder/legal.py` (L0) | Our own `robots.txt` parser: wildcards (`/search*`, `/*?sort=`), `$`, Allow/Disallow, longest rule wins, group of our robot name. Refuses if robots.txt cannot be read |
+| `finder/needle.py` | The needle: `1499` matches `1,499.00`, `1 499,00 €`, `₹ 1499` but NOT `14.99`, `14999`, `1499.50`. Refuses empty or too-short needles |
+| `finder/l1_html.py` (L1) | BeautifulSoup: searches the visible text only (not scripts/styles) |
+| `finder/l2_embedded.py` (L2) | BeautifulSoup: finds JSON in `<script>` tags (JSON-LD, `__NEXT_DATA__`, `window.__X__ = {...}`), returns the JSON path |
+| `finder/l3_network.py` (L3) | Selenium (Chrome or Edge): opens the page, waits until the needle is on screen, reads the network log, downloads each background answer, keeps the one containing the needle |
+| `finder/l4_replay.py` (L4) | `requests`: replays that API without a browser; honest User-Agent first, then the browser's own headers, then removes headers one by one to find the minimal set. Never sends cookies or tokens. Stops on 429 |
+| `finder/triage.py` | The conductor: L0, L1, L2, then (with `--browser`) L3 and L4 |
+| `finder/report.py`, `cli.py` | Markdown/JSON report and the command line |
+| `demo/shop.py` | A tiny local website with one product delivered five ways (one per layer) |
+| `demo/run_demo.py`, `demo/ui.py` | Terminal demo and the visual page |
+| `benchmark/` | 8 saved pages with the expected layer, including traps; `evaluate.py` computes accuracy |
+| `tests/` | 87 offline tests + 6 real-browser tests |
+| `.github/workflows/tests.yml` | GitHub runs the tests on every push |
+
+Libraries: **BeautifulSoup** (L1, L2), **Selenium** (L3), **requests** (robots.txt, page download, L4).
+
+---
+
+## 4. How to present (about 8 minutes)
+
+**Minute 1: the problem.** "When you want data from a site, there are four ways. Beginners use a browser every time:
+slow and heavy. Good scrapers check the cheap ways first. My tool automates that decision."
+
+**Minute 2: the design.** Show the L0 to L4 ladder (section 2). Say: "I give it a value I can see, the needle,
+and it finds where that value lives."
+
+**Minutes 3 to 5: live demo.**
+
+```powershell
+python -m demo.ui
+```
+Open http://127.0.0.1:8900 and click the five buttons in this order:
+1. *Price in the HTML*: L1 lights up. "Cheapest case."
+2. *Price in embedded JSON*: L2. "The price is not visible on the page, it is in hidden JSON."
+3. *Price from a hidden API*: L3 (takes about 15 s: the tool deliberately pauses 2 s before each request to stay polite).
+   Point at: the hidden API address, the single header it needs, the browser-vs-direct-call bars.
+4. *Price made by JavaScript*: L4. "No API exists, a browser really is needed. The tool says so honestly."
+5. *Page forbidden by robots.txt*: red stop. "It never downloaded the page."
+
+**Minute 6: real websites.** In a terminal, run the tool on two public practice sites made for scraping:
+```powershell
+python -m finder http://books.toscrape.com/ --needle 51.77
+python -m finder http://quotes.toscrape.com/scroll --needle "process of our thinking" --browser
+```
+First: L1. Second: it found a real hidden API (`/api/quotes?page=1`) behind an infinite-scroll page.
+
+**Minute 7: quality.** "87 unit tests, 6 real-browser tests, an 8-page benchmark, and GitHub Actions running the tests."
+Then say what you audited (section 5): this shows maturity.
+
+**Minute 8: limits and next steps** (section 6).
+
+---
+
+## 5. Self-audit: what I tested and what I fixed
+
+I tried to break my own tool. Four real flaws were found and fixed:
+
+1. **robots.txt wildcards were ignored.** Python's built-in parser does not understand `Disallow: /search*`, so a forbidden
+   page would have been allowed. Fixed with our own parser (wildcards, `$`, longest match, Allow wins ties), 8 new tests.
+2. **The hidden API was never checked against robots.txt.** The API can be on another host or path with its own rules.
+   Now it is checked before being called; if forbidden the verdict is `api_forbidden` and it is never called.
+3. **The replay could carry cookies** (a `requests.Session` remembers them). Now cookies are cleared before every replay call.
+4. **The local visual page accepted requests from other websites.** Now it rejects foreign `Origin`/`Host` headers and
+   non-JSON requests, so a malicious web page cannot make your computer fetch URLs through it.
+
+Real-site check (public practice sites): books.toscrape.com gave **L1**; quotes.toscrape.com/scroll gave **L3** with the
+hidden API found, 38x faster than the browser in the last run (8x in an earlier run: the number varies).
+
+---
+
+## 6. Honest limits (say them yourself)
+
+- Real-site evidence is small: two practice sites plus my own local shop. The 8-page benchmark is made of my own pages.
+- The speed-up depends on the run (8x to 38x on the real site; hundreds on the local shop where there is no network time).
+- Only GET calls are replayed. APIs needing cookies, tokens or a POST body are reported as "browser needed".
+- Prices stored in cents (2490 for 24.90) are not matched (this trap is in the benchmark on purpose).
+- A needle can match something unrelated (for example "1499" in an order number): the tool reports how many matches.
+- Terms of use are not read by the tool: it warns, a human must read them. The practice sites were not formally reviewed.
+- Tested with Edge; Chrome uses the same code but was not available.
+- `pydantic` is in `requirements.txt` but not used yet.
+
+**Next steps:** evaluate on more real, reviewed sites; generate a starter extractor script from a verdict; retries with
+backoff and a log file; support POST replay.
+
+---
+
+## 7. Questions the professor may ask
+
+- **Why not just use Selenium?** Slow and heavy for the site. Selenium only runs when the cheap layers fail. On the real
+  practice site the direct call was 8x to 38x faster.
+- **Why a needle?** Guessing the "price field" is unreliable; a known visible value makes the search exact.
+- **Why check robots.txt first, and why your own parser?** It is the owner's published rule and the course requires it.
+  Python's built-in parser ignores wildcards, which real sites use, so it could allow forbidden pages.
+- **Is it legal?** robots.txt is only one part. The terms of use must be read by a human; the tool warns when a site is not
+  on the reviewed allowlist. No personal data is collected.
+- **What if the site blocks you (403/429)?** Stop. We never bypass: no stealth, no CAPTCHA solving, no proxies.
+- **How do you avoid false matches?** Strict number patterns (`1499` does not match `14.99`, `14999`, `1499.50`), minimum
+  needle length, and a benchmark with traps.
+- **How did you test without internet?** Fake servers and saved pages; real-browser tests only on a local server.
+- **What would you improve?** See section 6.
+- **Does your tool replay logins or cookies?** No: cookies are cleared before replay and tokens are never copied.

@@ -16,7 +16,7 @@ The idea comes from the course rule: *check the cheapest source first, use a bro
 
 ## Status
 
-Work in progress, built part by part. **Checkpoint for review: [CHECKPOINT.md](CHECKPOINT.md)** (live demo: `python -m demo.run_demo`). See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
+Work in progress, built part by part. **Checkpoint for review: [CHECKPOINT.md](CHECKPOINT.md)** and the [presentation guide](docs/PRESENTATION_GUIDE.md) (live demo: `python -m demo.run_demo`). See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
 
 - [x] Project skeleton
 - [x] Legal gate (`robots.txt`)
