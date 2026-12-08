@@ -21,7 +21,7 @@ Work in progress, built part by part. See [docs/PLAN.md](docs/PLAN.md) for the f
 - [x] Project skeleton
 - [x] Legal gate (`robots.txt`)
 - [x] Needle matching, L1 (HTML) and L2 (embedded JSON)
-- [ ] Triage pipeline and CLI
+- [x] Triage pipeline and CLI
 - [ ] L3 (Chrome network log) and replay with `requests`
 - [ ] Benchmark and evaluation
 
@@ -40,3 +40,13 @@ python -m venv .venv
 pip install -r requirements.txt
 python -m pytest
 ```
+
+## Usage
+
+```powershell
+python -m finder https://shop.example/product/1 --needle 1499
+python -m finder https://shop.example/product/1 --needle 1499 --json
+```
+
+Exit code: 0 found in L1/L2, 2 refused by robots.txt, 3 not found here or error, 64 bad needle.
+L3 and L4 are not built yet: for now the tool says the value needs a closer look.
