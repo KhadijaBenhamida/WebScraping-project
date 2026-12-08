@@ -158,7 +158,8 @@ const EXAMPLES = [
   ["Infinite scroll = hidden API", "http://quotes.toscrape.com/scroll", "process of our thinking", {browser: 1}],
   ["Needs a click on a year", "https://www.scrapethissite.com/pages/ajax-javascript/", "Spotlight", {clicks: ".year-link"}],
   ["A JSON API field name", "https://api.github.com/repos/psf/requests/releases/latest", "tag_name", {key: 1}],
-  ["Wikipedia + its terms", "https://en.wikipedia.org/wiki/Python_(programming_language)", "Guido van Rossum", {terms: 1}],
+  ["BBC + quotes from its terms", "https://www.bbc.com/news", "BBC News", {terms: 1}],
+  ["Wikipedia (its terms page is off limits to robots)", "https://en.wikipedia.org/wiki/Python_(programming_language)", "Guido van Rossum", {terms: 1}],
   ["A JSON API value", "https://pokeapi.co/api/v2/pokemon/ditto", "limber", {}],
  ]],
  ["Real sites where the tool must STOP", [
