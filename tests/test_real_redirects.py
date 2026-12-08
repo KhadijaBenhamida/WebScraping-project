@@ -21,7 +21,7 @@ def test_redirect_to_an_allowed_page_is_followed(base):
     verdict = run(base, "/go-ok")
     assert verdict.layer == "L1"
     assert any("Redirected to" in w for w in verdict.warnings)
-    assert shop.Handler.seen == ["/robots.txt", "/go-ok", "/robots.txt", "/p/static"]
+    assert shop.Handler.seen == ["/robots.txt", "/go-ok", "/p/static"]      # same site: robots.txt is read once
 
 
 def test_redirect_to_a_forbidden_page_never_fetches_it(base):

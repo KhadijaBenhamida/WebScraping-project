@@ -21,6 +21,7 @@ class FakeSession:
         return self.response
 
 
+NO_WAIT = lambda seconds: None
 ROBOTS = "User-agent: *\nDisallow: /private\nCrawl-delay: 3\n"
 
 
@@ -50,13 +51,56 @@ def test_missing_robots_means_no_rule():
 
 
 def test_server_error_refuses():
-    assert not legal.check("https://shop.example/x", FakeSession(FakeResponse(503))).allowed
-    assert not legal.check("https://shop.example/x", FakeSession(FakeResponse(403))).allowed
+    assert not legal.check("https://shop.example/x", FakeSession(FakeResponse(503)), sleep=NO_WAIT).allowed
+    assert not legal.check("https://shop.example/x", FakeSession(FakeResponse(403)), sleep=NO_WAIT).allowed
 
 
 def test_network_error_refuses():
-    decision = legal.check("https://shop.example/x", FakeSession(error=requests.ConnectionError()))
+    decision = legal.check("https://shop.example/x", FakeSession(error=requests.ConnectionError()), sleep=NO_WAIT)
     assert not decision.allowed and "refusing" in decision.reason
+
+
+class FlakySession:
+    """Fails (or answers 503) the first `failures` times, then gives robots.txt."""
+    def __init__(self, failures, how="timeout"):
+        self.failures, self.how, self.asked = failures, how, 0
+
+    def get(self, url, timeout=None, headers=None):
+        self.asked += 1
+        if self.asked <= self.failures:
+            if self.how == "timeout":
+                raise requests.Timeout()
+            return FakeResponse(503)
+        return FakeResponse(200, ROBOTS)
+
+
+def test_one_timeout_is_retried_once_then_it_works():
+    session = FlakySession(1)
+    assert legal.check("https://shop.example/x", session, sleep=NO_WAIT).allowed
+    assert session.asked == 2
+
+
+def test_a_503_is_retried_once_but_two_failures_still_refuse():
+    assert legal.check("https://shop.example/x", FlakySession(1, "503"), sleep=NO_WAIT).allowed
+    session = FlakySession(5, "503")
+    assert not legal.check("https://shop.example/x", session, sleep=NO_WAIT).allowed
+    assert session.asked == 2                                           # never hammers: 1 try + 1 retry
+
+
+def test_robots_is_read_once_per_site_per_session():
+    session = FakeSession(FakeResponse(200, ROBOTS))
+    assert legal.check("https://shop.example/a", session).allowed
+    assert legal.check("https://shop.example/b", session).allowed
+    assert not legal.check("https://shop.example/private/c", session).allowed       # same rules, no second download
+    assert session.asked == ["https://shop.example/robots.txt"]
+    legal.check("https://other.example/a", session)
+    assert len(session.asked) == 2                                                  # another site: its own robots.txt
+
+
+def test_sitemap_lines_are_collected():
+    robots = "User-agent: *\nDisallow: /x\nSitemap: https://shop.example/sitemap.xml\n"
+    decision = legal.check("https://shop.example/a", FakeSession(FakeResponse(200, robots)))
+    assert decision.sitemaps == ["https://shop.example/sitemap.xml"]
 
 
 def test_invalid_url_refuses_without_network():

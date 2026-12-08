@@ -31,7 +31,13 @@ setTimeout(() => fetch('/api/product/42', {headers: {'X-Requested-With': 'fetch'
 BROWSER_ONLY = """<html><body><h1>Oversized Polo</h1><span id="p"></span>
 <script>setTimeout(() => { document.getElementById('p').textContent = '₹ ' + ['14', '99'].join(''); }, 300);</script>
 </body></html>"""
-PAGES = {"/p/static": STATIC, "/p/embedded": EMBEDDED, "/p/hidden": HIDDEN, "/p/browseronly": BROWSER_ONLY,
+MANY = ("<html><head><link rel='alternate' type='application/rss+xml' href='/feed.xml' title='New products'></head>"
+        "<body><ul id='list'><li class='item'><span class='price'>1499</span></li>"
+        "<li class='item'><span class='price'>999</span></li></ul></body></html>")
+BLOCKED = ("<html><head><title>Just a moment...</title></head><body><div id='cf-browser-verification'>"
+           "Checking your browser before accessing the site.</div></body></html>")
+WALL_LIST = [{"id": n, "name": f"Item {n}", "price": 100 + n} for n in range(1, 31)]
+PAGES = {"/p/many": MANY, "/p/static": STATIC, "/p/embedded": EMBEDDED, "/p/hidden": HIDDEN, "/p/browseronly": BROWSER_ONLY,
          "/private/page": STATIC}
 ROBOTS = "User-agent: *\nDisallow: /private\n"
 
@@ -41,6 +47,7 @@ REDIRECTS = {"/go-ok": "/p/static", "/go-private": "/private/page", "/loop": "/l
 
 class Handler(BaseHTTPRequestHandler):
     seen: list = []                                      # every path requested (tests check what was NOT fetched)
+    flaky_calls = 0                                      # /p/flaky answers 503 once, then works
 
     def log_message(self, *args):                       # keep the demo output clean
         pass
@@ -63,6 +70,23 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
         elif path == "/robots.txt":
             self._send(200, ROBOTS, "text/plain")
+        elif path == "/ajax/fragment":
+            self._send(200, "<div class='product'><h2>Chaz Kangeroo Hoodie</h2><span>$52</span></div>", "text/html")
+        elif path == "/file.pdf":
+            self._send(200, "%PDF-1.4 1499", "application/pdf")
+        elif path == "/p/blocked":
+            self._send(403, BLOCKED, "text/html; charset=utf-8")
+        elif path == "/p/flaky":
+            Handler.flaky_calls += 1
+            if Handler.flaky_calls == 1:
+                self._send(503, "busy", "text/plain")
+            else:
+                self._send(200, STATIC, "text/html; charset=utf-8")
+        elif path == "/api/list":
+            query = dict(part.split("=", 1) for part in self.path.partition("?")[2].split("&") if "=" in part)
+            page, size = int(query.get("page", 1)), int(query.get("limit", 10))
+            chunk = WALL_LIST[(page - 1) * size: page * size]
+            self._send(200, json.dumps({"page": page, "items": chunk}), "application/json")
         elif path in PAGES:
             self._send(200, PAGES[path], "text/html; charset=utf-8")
         elif path == "/api/product/42":

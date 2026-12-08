@@ -157,6 +157,38 @@ I tested on real public pages and found more flaws, all fixed and covered by tes
 
 Real-page results and the full procedure to test any site: [TESTING_REAL_WEBSITES.md](TESTING_REAL_WEBSITES.md).
 
+## 5c. Version 0.2: from a course project to a tool someone could really use
+
+The first version answered "which layer?". A real user also needs the code, safety against walls, and many pages at
+once. What was added, and WHY (say the why, it is what shows judgement):
+
+| Added | Why a real user needs it |
+|---|---|
+| **Ready-to-run Python script** for every verdict (L1 selector checked against the page, L2 JSON path, API call with the minimal headers, plus a `curl` line) | Knowing "it is in an API" is half the job; the user wants the call. Every generated script is **executed** in the tests and in the live campaign |
+| **`blocked` verdict** (Cloudflare / captcha / Akamai pages) | Without it, a challenge page looked like "value not found, open a browser": the tool would push the user into fighting a protection. Now it stops, and does not even open the browser |
+| **`L3_post`** | Many hidden APIs are POST. The tool reports and writes the script but never sends a POST (it can change data) |
+| **Retry once + robots.txt cache + `Retry-After`** | One slow answer (we saw Open Library time out) must not become a false "refused", and ten pages of one site must not read robots.txt ten times |
+| **Batch mode** (`--batch pages.csv --out results.json/csv/md`) | Real work is a list of pages, not one |
+| **Paging parameters, feeds, sitemaps** | Free hints: `?page=2&limit=10` tells how to get the next results; an RSS feed is often better than scraping |
+| **Files and huge answers rejected** | A PDF or a 200 MB answer is not a product page |
+| **`--contact`, `--delay`, `--timeout`**, a delay floor of 1 s | A good citizen lets site owners reach it, and cannot be configured to hammer a site |
+| `pip install -e .` gives the command `apifinder`, `--version`, MIT licence, CHANGELOG | Installable and shareable like a normal tool |
+
+What the 124-site live campaign taught (115 rows scored, 29 refused, 2 blocked, 81 generated scripts executed and
+all printed the value; where I did not know the answer in advance I checked it by hand and wrote the expectation
+afterwards, so read "115/115" as "no unexplained difference", not as a blind exam):
+
+- The **gate is the most useful part on real sites**: 29 of the 124 URLs (23%) were refused by the gate (robots
+  `Disallow: /`, a `Disallow` on `/api`, or robots.txt answering 403 to unknown robots). lobste.rs allows only named
+  search bots; the tool read that correctly.
+- Real hidden APIs found: Souled Store pricing, scrapingcourse (`/ajax/products/json`), quotes.toscrape scroll.
+  One of them answers with an **HTML fragment**, not JSON: the generated script first assumed JSON and failed in the
+  live run, so now it parses the fragment with BeautifulSoup (found by running the generated code on the real site).
+- NYTimes answers 403 with a captcha page and the Cloudflare test page answers 403: both end as `blocked`.
+- A value inside HTML written by a script (the-internet `dynamic_loading`) is reported with a **warning** that it may
+  only appear after a click.
+- Honest misses: a needle that is a key name (`tag_name`), a value shown only after a click, a price in cents.
+
 ## 6. Honest limits (say them yourself)
 
 - Real-site evidence is small: two practice sites plus my own local shop. The 8-page benchmark is made of my own pages.

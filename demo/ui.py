@@ -22,6 +22,8 @@ STATES = {
     "refused":   ["stop", "skip", "skip", "skip", "skip"],
     "api_forbidden": ["ok", "miss", "miss", "stop", "skip"],
     "api_direct": ["ok", "skip", "skip", "found", "skip"],
+    "L3_post":   ["ok", "miss", "miss", "found", "skip"],
+    "blocked":   ["stop", "skip", "skip", "skip", "skip"],
     "error":     ["ok", "skip", "skip", "skip", "skip"],
     "L1":        ["ok", "found", "skip", "skip", "skip"],
     "L2":        ["ok", "miss", "found", "skip", "skip"],
@@ -70,7 +72,7 @@ button{cursor:pointer;border:0;border-radius:8px;padding:10px 18px;font-size:15p
 .skip{opacity:.55}.verdict{font-size:18px;font-weight:600}.good{border-left:6px solid #1a9b4b}.bad{border-left:6px solid #d33}.neutral{border-left:6px solid #1f5fd6}
 ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0;word-break:break-word}code{background:#eef1f6;padding:1px 6px;border-radius:5px;font-size:14px;word-break:break-all}
 .bar{height:22px;border-radius:6px;margin:6px 0;color:#fff;font-size:13px;line-height:22px;padding:0 8px;white-space:nowrap}
-.hidden{display:none}.warn{color:#8a5a00;font-size:14px}.note{color:#5b6577;font-size:14px}
+pre.code{background:#101827;color:#e6edf7;padding:12px;border-radius:8px;overflow:auto;font-size:13px;white-space:pre}.hidden{display:none}.warn{color:#8a5a00;font-size:14px}.note{color:#5b6577;font-size:14px}
 </style></head><body><main>
 <h1>Hidden API Finder</h1>
 <p class="sub">Which is the cheapest way to get a value from a web page? It tries the layers from cheapest to most expensive and stops at the first that works.</p>
@@ -87,7 +89,7 @@ ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0;word-break:break-word}code{b
 </div>
 <div id="out" class="hidden">
  <div class="card"><div id="steps"></div></div>
- <div class="card" id="vbox"><div class="verdict" id="verdict"></div><div id="facts"></div><ul id="evidence"></ul><div id="speed"></div><ul id="warnings" class="warn"></ul></div>
+ <div class="card" id="vbox"><div class="verdict" id="verdict"></div><div id="facts"></div><ul id="evidence"></ul><div id="speed"></div><div id="code"></div><ul id="warnings" class="warn"></ul></div>
 </div>
 </main>
 <script>
@@ -116,12 +118,12 @@ function show(d, ok) {
     row.append(el("div", MARK[s.state], "dot"), el("b", s.id + "  " + s.label), el("span", TAG[s.state], "tag"));
     steps.append(row);
   });
-  const vbox = $("#vbox"); const good = ["L1", "L2", "L3", "L4"].includes(d.layer);
+  const vbox = $("#vbox"); const good = ["L1", "L2", "L3", "L3_post", "L4", "api_direct"].includes(d.layer);
   vbox.className = "card " + (!ok ? "bad" : good ? "good" : d.layer === "refused" ? "bad" : "neutral");
   $("#verdict").textContent = ok ? d.recommendation : d.error;
   const facts = $("#facts"); facts.replaceChildren();
-  if (ok && d.endpoint && d.layer === "L3") {
-    const p = el("p"); p.append("Hidden API: ", el("code", "GET " + d.endpoint));
+  if (ok && d.endpoint && (d.layer === "L3" || d.layer === "L3_post")) {
+    const p = el("p"); p.append("Hidden API: ", el("code", d.method + " " + d.endpoint));
     p.append(el("br"), "Headers needed: ", el("code", Object.keys(d.headers).join(", ") || "none")); facts.append(p);
   }
   if (ok) facts.append(el("p", "Requests used: " + d.requests_used, "note"));
@@ -133,6 +135,8 @@ function show(d, ok) {
     const f = el("div", "Direct call: " + (r * 1000).toFixed(0) + " ms", "bar"); f.style.width = Math.max(14, 100 * r / b) + "%"; f.style.background = "#1a9b4b";
     sp.append(w, f, el("p", "Local demo server, so the network time is almost zero: on a real site the gap is smaller.", "note"));
   }
+  const code = $("#code"); code.replaceChildren();
+  if (ok && d.python_code) { code.append(el("p", "Ready-to-run Python (copy it):", "note")); const pre = el("pre", d.python_code, "code"); code.append(pre); }
   const wn = $("#warnings"); wn.replaceChildren(); (d.warnings || []).forEach(t => wn.append(el("li", t)));
 }
 </script></body></html>"""

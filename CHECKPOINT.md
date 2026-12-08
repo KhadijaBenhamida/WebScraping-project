@@ -93,3 +93,12 @@ Details and presentation script: [docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_
 
 Honest User-Agent (also in the browser), no stealth, no CAPTCHA solving, no proxies, `robots.txt` before anything,
 timeouts and pauses, images blocked, cookies and tokens treated as passwords. A challenge or block is a signal to stop.
+
+## Update: version 0.2 (real-world tool)
+
+After the checkpoint the tool was extended so a real user could use it: ready-to-run Python script and `curl` line
+for every verdict, bot-wall detection (`blocked`), POST APIs reported but never sent (`L3_post`), batch mode,
+retry and robots.txt cache, the `apifinder` command, licence and changelog. It was then run on **124 real URLs**
+(29 refused by robots.txt, 2 blocked by bot walls, 81 generated scripts executed and all worked). Details:
+[CHANGELOG.md](CHANGELOG.md), [docs/TESTING_REAL_WEBSITES.md](docs/TESTING_REAL_WEBSITES.md),
+[docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md) section 5c.

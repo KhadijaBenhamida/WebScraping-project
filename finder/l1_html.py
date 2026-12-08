@@ -8,6 +8,7 @@ Text inside <script> belongs to layer 2. Limit: a value split by tags ("1<span>4
 """
 from dataclasses import dataclass, field
 
+import soupsieve
 from bs4 import BeautifulSoup, Comment
 
 from .needle import Needle, snippet
@@ -23,6 +24,9 @@ MAX_HITS = 20
 class Hit:
     tag: str            # "span.price" for text, "meta[content]" for an attribute
     snippet: str        # the text around the match
+    selector: str = ""      # a CSS selector that selects this element (checked against the page)
+    matches: int = 0        # how many elements that selector selects (1 = unique; a product list gives many)
+    attribute: str = ""     # set when the value sits in an attribute (data-price="1499"), else the element text
 
 
 @dataclass
@@ -36,7 +40,54 @@ def _describe(tag) -> str:
     return f"{tag.name}.{classes}" if classes else tag.name
 
 
-def _text_hits(soup, needle: Needle) -> list[Hit]:
+def _segment(tag) -> tuple[str, bool]:
+    """One step of a selector: tag#id if it has an id, else tag.class1.class2. Returns (text, has_id)."""
+    name = soupsieve.escape(tag.name)
+    if tag.get("id"):
+        return f"{name}#{soupsieve.escape(tag['id'])}", True
+    classes = [soupsieve.escape(c) for c in (tag.get("class") or [])[:3]]
+    return name + "".join(f".{c}" for c in classes), False
+
+
+def _nth_path(tag) -> str:
+    """Last resort: tag:nth-of-type chain from the root. Always selects exactly this element."""
+    parts = []
+    while tag is not None and tag.name != "[document]":
+        position = 1 + sum(1 for sibling in tag.previous_siblings if getattr(sibling, "name", None) == tag.name)
+        parts.insert(0, f"{soupsieve.escape(tag.name)}:nth-of-type({position})")
+        tag = tag.parent
+    return " > ".join(parts)
+
+
+def css_selector(tag, soup) -> tuple[str, int]:
+    """The shortest 'ancestor > ... > tag' selector that selects `tag`, stopping when it is unique or has an id.
+    Returns (selector, number of elements it selects). Checked against the page, never guessed."""
+    parts, node = [], tag
+    for _ in range(5):
+        if node is None or node.name in ("[document]", "html"):
+            break
+        segment, has_id = _segment(node)
+        parts.insert(0, segment)
+        selector = " > ".join(parts)
+        try:
+            selected = soup.select(selector)
+        except Exception:                                    # an exotic class name the CSS engine rejects
+            break
+        if any(element is tag for element in selected) and (len(selected) == 1 or has_id):
+            return selector, len(selected)
+        node = node.parent
+    try:
+        selector = " > ".join(parts)
+        selected = soup.select(selector) if parts else []
+        if any(element is tag for element in selected):
+            return selector, len(selected)
+    except Exception:
+        pass
+    selector = _nth_path(tag)
+    return selector, len(soup.select(selector))
+
+
+def _text_hits(soup, needle: Needle, refs: list) -> list[Hit]:
     hits: list[Hit] = []
     for node in soup.find_all(string=True):
         if isinstance(node, Comment) or node.parent is None or node.parent.name in _HIDDEN_PARENTS:
@@ -44,12 +95,13 @@ def _text_hits(soup, needle: Needle) -> list[Hit]:
         text = str(node)
         for start, end in needle.search(text):
             hits.append(Hit(_describe(node.parent), snippet(text, start, end)))
+            refs.append(node.parent)
             if len(hits) >= MAX_HITS:
                 return hits
     return hits
 
 
-def _attribute_hits(soup, needle: Needle) -> list[Hit]:
+def _attribute_hits(soup, needle: Needle, refs: list) -> list[Hit]:
     hits: list[Hit] = []
     for tag in soup.find_all(True):
         if tag.name in ("script", "style"):
@@ -62,7 +114,8 @@ def _attribute_hits(soup, needle: Needle) -> list[Hit]:
             if not isinstance(value, str) or len(value) > _MAX_ATTRIBUTE_LENGTH:
                 continue
             for start, end in needle.search(value):
-                hits.append(Hit(f"{tag.name}[{attribute}]", snippet(value, start, end)))
+                hits.append(Hit(f"{tag.name}[{attribute}]", snippet(value, start, end), attribute=attribute))
+                refs.append(tag)
                 if len(hits) >= MAX_HITS:
                     return hits
     return hits
@@ -70,5 +123,11 @@ def _attribute_hits(soup, needle: Needle) -> list[Hit]:
 
 def search_html(html: str, needle: Needle) -> L1Result:
     soup = BeautifulSoup(html, "lxml")
-    hits = _text_hits(soup, needle) or _attribute_hits(soup, needle)
+    refs: list = []
+    hits = _text_hits(soup, needle, refs)
+    if not hits:
+        refs.clear()
+        hits = _attribute_hits(soup, needle, refs)
+    for hit, tag in list(zip(hits, refs))[:3]:               # selectors for the first matches only (cheap)
+        hit.selector, hit.matches = css_selector(tag, soup)
     return L1Result(bool(hits), hits)

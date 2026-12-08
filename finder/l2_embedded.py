@@ -29,6 +29,7 @@ class JsonHit:
     source: str
     path: str
     value: Any
+    markup: bool = False    # raw script hit that sits inside HTML written by the script (a template, maybe shown later)
 
 
 @dataclass
@@ -94,7 +95,10 @@ def search_script_text(html: str, needle: Needle) -> list[JsonHit]:
     for script in soup.find_all("script"):
         text = script.string or script.get_text() or ""
         for start, end in needle.search(text):
-            hits.append(JsonHit("script text (not clean JSON)", "", snippet(text, start, end)))
+            window = text[max(0, start - 80):end + 80]
+            hit = JsonHit("script text (not clean JSON)", "", snippet(text, start, end))
+            hit.markup = bool(re.search(r"<[a-zA-Z/][^<>]{0,120}>", window))      # HTML written inside the script
+            hits.append(hit)
             if len(hits) >= MAX_HITS:
                 return hits
     return hits

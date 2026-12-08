@@ -45,18 +45,23 @@ Then skim the site's terms of use for the words "robot", "scrape", "automated".
 
 ## 4. Run the tool
 
-Always start **without** the browser (cheap, quick):
+Always start **without** the browser (cheap, quick). After `pip install -e .` the command is `apifinder`
+(`python -m finder` works too):
 
 ```powershell
-python -m finder "https://books.toscrape.com/" --needle "£51.77"
+apifinder "https://books.toscrape.com/" --needle "£51.77"
 ```
 If the verdict says "not in the raw HTML ... Run again with --browser", then:
 
 ```powershell
-python -m finder "http://quotes.toscrape.com/scroll" --needle "process of our thinking" --browser
+apifinder "http://quotes.toscrape.com/scroll" --needle "process of our thinking" --browser
 ```
 Add `--show` to watch the browser, `--json` for machine-readable output, `--browser-name edge` or `chrome` to choose.
 The first browser run may download the browser driver (needs internet once, about 30 s).
+
+Many pages at once: put them in a CSV (`url,needle,browser`) and run
+`apifinder --batch pages.csv --out results.json` (also `.csv` or `.md`). Add `--contact you@example.org` so a site
+owner can reach you.
 
 Or use the visual page: `python -m demo.ui`, type the URL and the needle, tick or untick "Use the browser".
 
@@ -64,10 +69,12 @@ Or use the visual page: `python -m demo.ui`, type the URL and the needle, tick o
 
 | Verdict | Meaning | What you do next |
 |---|---|---|
-| **L1** raw HTML | The value is in the HTML (visible text or an attribute like `data-price`) | `requests` + BeautifulSoup. The report shows the tag, for example `p.price_color` -> `soup.select_one("p.price_color")` |
+| **L1** raw HTML | The value is in the HTML (visible text or an attribute like `data-price`) | Copy the **ready-to-run script** from the report. It contains a CSS selector that was checked against the page (and says how many elements it selects: a list gives several) |
 | **L2** embedded data | The value is in a JSON block (the JSON path is shown), or in a script variable (`var data = ...`) | Parse that JSON with `json.loads`, or extract the script variable with a regular expression. No browser |
 | **api_direct** | The URL you gave is itself a JSON API | `requests.get(url).json()` |
-| **L3** hidden API | The page loads the value from a background API; the endpoint and the minimal headers are shown | `requests.get(endpoint, headers={...})`, no browser. This is the best result |
+| **L3** hidden API | The page loads the value from a background API; the endpoint and the minimal headers are shown | Copy the script (or the `curl` line), no browser. This is the best result. Paging parameters (`page`, `offset`...) are listed |
+| **L3_post** | The hidden API is a POST call | The tool never sends POST: the script is the call the browser made, check it yourself |
+| **blocked** | A bot-protection page (Cloudflare, captcha...) answered | **Stop.** The tool never bypasses it. Look for an official API or ask the owner |
 | **L4** browser needed | The value only exists after JavaScript runs and no API returned it | Selenium (heavy). Or the API needs cookies/tokens: then it is not for you to bypass |
 | **api_forbidden** | A hidden API exists but its own robots.txt forbids it | Do not call it |
 | **refused** | robots.txt forbids the page (or a redirect led to a forbidden page) | Stop. Choose another page |
@@ -79,6 +86,7 @@ Or use the visual page: `python -m demo.ui`, type the URL and the needle, tick o
 
 - **L1:** open the page, press `Ctrl+U` (view source), search for the value. It must be there.
 - **L2:** in view source, search for the value inside a `<script>` tag.
+- **Generated script:** run it. The live campaign runs every generated script and checks that it prints the needle.
 - **L3:** in your browser press `F12`, open the **Network** tab, filter **Fetch/XHR**, reload the page, click the call the
   tool named, and check that its **Response** contains the value. Then open the endpoint URL in a new tab to see the JSON.
 
@@ -102,24 +110,34 @@ report.
 | ikea.com search page | `chaise` | refused (`Disallow: */search/?q=*`) | yes |
 | api.open-meteo.com, world.openfoodfacts.org/api, en.wikipedia.org/api, npmjs.com | various | refused (robots `Disallow: /`, `/api`, `/api/`, robots answers 403) | yes, checked by hand |
 
-### Large live campaign (75 URLs, `python -m benchmark.live_test`)
+### Large live campaign (124 URLs, `python -m benchmark.live_test`)
 
-The full list is in `benchmark/live_sites.csv`, the table of the last run in `benchmark/live_results.md`.
-Two rounds, ~3 s pause between sites, robots.txt gate on every one, about 5 minutes in total.
+The full list is in `benchmark/live_sites.csv`, the table of the last run in `benchmark/live_results.md`
+(about 20 minutes: 3 s pause between sites, robots.txt gate on every one, one shared session so each site's
+robots.txt is read once). Result: **124 URLs, 259 HTTP requests, 29 refused by robots.txt, 2 blocked by a bot wall,
+81 generated scripts executed and every one printed the needle, 115 scored rows with no unexplained difference.**
+Honest note: where the right answer was unknown I checked the site by hand and wrote the expectation afterwards.
 
-What the campaign taught (each point was checked by hand against the real site):
+What the campaign taught (each point checked by hand against the real site):
 
-1. **Real tool flaw, fixed**: example.com draws its heading with JavaScript; the words only exist in `<title>`.
-   L1 ignored `<title>` and said "browser needed". L1 now reads `<title>`.
-2. **Tool correct, my expectation wrong** (3 times): api.open-meteo.com has `Disallow: /` (refused is right);
-   `restcountries.com` redirects to a host whose robots.txt answers 403 (refused is the safe default);
-   httpbin `/encoding/utf8` does not contain the Greek word I guessed.
-3. **Needles are VALUES, not keys**: on httpbin.org/gzip the JSON is `{"gzipped": true}`; searching `gzipped`
-   finds nothing because it is a key. Search for something shown as a value (e.g. `ApiFinder`).
-4. **Known limits confirmed on real sites**: a page that needs a click (scrapethissite ajax-javascript) gives
-   `not_found`; httpbin refuses redirects to other domains, so that case is only covered by local tests.
-5. **About 20 sites refuse automatically** (Google, Facebook, LinkedIn, Reddit, Instagram, GitHub search, IMDb,
-   Amazon cart, webscraper.io, HN Firebase, Open Library search...): the tool made only 1 request (robots.txt).
+1. **Real flaws found and fixed**
+   - example.com draws its heading with JavaScript; the words only exist in `<title>`. L1 now reads `<title>`.
+   - A hidden API (scrapingcourse `/ajax/products?offset=0`) answers with an **HTML fragment**; the first version of
+     the generated script called `.json()` and crashed. Found only because the live run executes the scripts.
+   - A bot wall (NYTimes 403 + captcha, a Cloudflare challenge) looked like "not found, try a browser". Now `blocked`.
+   - A slow robots.txt (Open Library timed out once) became a false refusal. Now one polite retry.
+   - A value inside HTML written by a script (the-internet `dynamic_loading`) is flagged with a warning.
+2. **Tool correct, my expectation wrong**: api.open-meteo.com has `Disallow: /`; restcountries redirects to a host whose
+   robots.txt answers 403; httpbin `/encoding/utf8` does not contain the word I guessed; GitHub's repo description is
+   not "Python HTTP for Humans"; the scrapingcourse infinite-scroll page already holds its first products in HTML.
+3. **Needles are VALUES, not keys**: `gzipped` in `{"gzipped": true}` or `tag_name` in a GitHub release JSON is a key.
+4. **Why the gate matters**: lobste.rs allows only named search bots (`User-agent: *` is `Disallow: /`); NYTimes and
+   the Guardian block unknown robots; Stack Overflow answers 418 to our robots.txt request; api.agify.io,
+   date.nager.at, Open Food Facts `/api`, Wikipedia `/api/` and api-adresse.data.gouv.fr disallow generic robots.
+5. **Environment, not tool**: sandbox.oxylabs.io and worldtimeapi.org were unreachable from this network (timeout, SSL
+   error); the tool refused safely.
+6. **Limits confirmed**: a value that needs a click (scrapethissite ajax-javascript) gives `not_found`; httpbin refuses
+   redirects to other domains, so that case is covered by local tests only.
 
 ## 8. Troubleshooting
 

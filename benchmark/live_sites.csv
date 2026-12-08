@@ -74,3 +74,52 @@ id,url,needle,browser,expected,note
 73,https://httpbin.org/encoding/utf8,Markus Kuhn,0,L1,UTF-8 sample text with non-ASCII characters
 74,http://httpbin.org/cookies/set?token=abc,abc,0,api_direct,cookie set during a redirect
 75,https://example.com/,This domain is for use,0,L1,static text inside the HTML
+76,https://www.gnu.org/licenses/gpl-3.0.html,GNU GENERAL PUBLIC LICENSE,0,L1,long static document
+77,https://www.rfc-editor.org/rfc/rfc9309,Robots Exclusion Protocol,0,L1,the RFC that defines robots.txt
+78,https://go.dev/,Build simple,0,?,Go language site
+79,https://www.rust-lang.org/,A language empowering everyone,0,L1,Rust site
+80,https://docs.djangoproject.com/en/5.0/intro/tutorial01/,Writing your first Django app,0,L1,documentation
+81,https://flask.palletsprojects.com/en/stable/,Welcome to Flask,0,L1,documentation
+82,https://lobste.rs/,Lobsters,0,refused,robots.txt: Disallow / for everyone except named search bots (verified by hand)
+83,https://www.bbc.com/news,BBC News,0,?,big news site (title)
+84,https://www.theguardian.com/international,The Guardian,0,refused,robots.txt itself answers 403 to us (safe default)
+85,https://www.lemonde.fr/,Le Monde,0,?,French news site
+86,https://www.nytimes.com/,New York Times,0,blocked,HTTP 403 with a captcha page (verified)
+87,https://european-union.europa.eu/index_en,European Union,0,?,institutional site
+88,https://www.service-public.fr/,service-public,0,?,French public service
+89,https://github.com/psf/requests,"A simple, yet elegant, HTTP library",0,L1,"GitHub repo page (the repo description is ""A simple, yet elegant, HTTP library"")"
+90,http://github.com/psf/requests,"A simple, yet elegant, HTTP library",0,L1,"GitHub repo page (the repo description is ""A simple, yet elegant, HTTP library"")"
+91,https://stackoverflow.com/questions/231767/what-does-the-yield-keyword-do-in-python,What does the yield keyword do,0,refused,robots.txt answers 418 to unknown robots
+92,https://ar.wikipedia.org/wiki/مصر,مصر,0,L1,Arabic URL and needle
+93,https://ru.wikipedia.org/wiki/Москва,Москва,0,L1,Cyrillic URL and needle
+94,https://docs.python.org/3/library/json.html#json.dumps,json.dumps,0,L1,URL with a fragment
+95,https://www.scrapingcourse.com/ecommerce/,Ecommerce Test Site,0,refused,robots.txt: Disallow /ecommerce/* (verified by hand)
+96,https://www.scrapingcourse.com/infinite-scrolling,Chaz Kangeroo Hoodie,1,L1,the first products are already in the HTML (checked); more load on scroll
+97,https://www.scrapingcourse.com/javascript-rendering,Chaz Kangeroo Hoodie,1,L3,"products come from a hidden JSON API (found by the tool, script verified)"
+98,https://www.scrapingcourse.com/cloudflare-challenge,Cloudflare,0,blocked,a real Cloudflare challenge page made for testing
+99,https://sandbox.oxylabs.io/products,Nintendo,0,refused|L1,robots.txt unreachable from here (timeout): refusing is the safe default
+100,https://the-internet.herokuapp.com/tables,Conway,0,L1,test site: a table
+101,https://the-internet.herokuapp.com/dynamic_loading/2,Hello World!,1,L2,value is inside a script template shown after a click: L2 with a markup warning
+102,https://the-internet.herokuapp.com/status_codes/404,Not Found,0,error,a real 404 page
+103,https://fakestoreapi.com/products/1,Fjallraven,0,api_direct|refused|error,public API
+104,https://dummyjson.com/products/1,Mascara,0,api_direct|refused|error,public API
+105,https://api.agify.io/?name=michael,michael,0,api_direct|refused|error,public API
+106,https://api.zippopotam.us/us/90210,Beverly Hills,0,api_direct|refused|error,public API
+107,https://worldtimeapi.org/api/timezone/Europe/Paris,Europe/Paris,0,refused|api_direct,robots.txt unreachable (SSL error) from here
+108,https://date.nager.at/api/v3/PublicHolidays/2025/FR,Jour de l'An,0,api_direct|refused|error,public API: apostrophe in the needle
+109,https://swapi.dev/api/people/1/,Luke Skywalker,0,refused,robots.txt answers 403
+110,https://rickandmortyapi.com/api/character/1,Rick Sanchez,0,api_direct|refused|error,public API
+111,https://api.artic.edu/api/v1/artworks/27992,Grande Jatte,0,api_direct|refused|error,museum API
+112,https://collectionapi.metmuseum.org/public/collection/v1/objects/436535,Wheat Field with Cypresses,0,api_direct|refused|error,museum API
+113,https://api.crossref.org/works/10.1037/0003-066x.59.1.29,hurts and heals,0,api_direct|refused|error,scholarly API
+114,https://geo.api.gouv.fr/communes?nom=Paris&limit=1,Paris,0,api_direct|refused|error,French official API (paging parameter)
+115,https://api-adresse.data.gouv.fr/search/?q=8+bd+du+port+Paris&limit=1,Boulevard du Port,0,api_direct|refused|error,French address API
+116,https://www.data.gouv.fr/api/1/datasets/?q=velib&page_size=1,velib,0,api_direct|refused|error,French open data API
+117,https://api.github.com/repos/psf/requests/releases/latest,tag_name,0,not_found|api_direct|error,key name as needle: documented limit
+118,http://example.org/,Example Domain,0,L1,second IANA example host
+119,https://www.iana.org/domains/reserved,Example domains,0,L1,IANA page
+120,https://www.w3.org/Protocols/rfc2616/rfc2616.html,Hypertext Transfer Protocol,0,L1,a very large old HTML page
+121,https://httpbin.org/anything?page=2&limit=5,anything,0,api_direct,paging parameters hint
+122,https://httpbin.org/delay/3,httpbin.org,0,api_direct,a slow answer (3 s)
+123,https://httpbin.org/status/503,busy,0,error,a real 503 (retried once)
+124,https://nowsecure.nl/,nowsecure,0,?,a Cloudflare-protected test page

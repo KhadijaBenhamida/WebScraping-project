@@ -1,60 +1,130 @@
 ﻿# Hidden API Finder
 
-A triage tool for web scraping. Give it a **URL** and a **needle** (a value you can see on the page, such as a
-price or a title). It tells you the **cheapest way** to get that data, trying the layers from cheapest to most
-expensive and stopping at the first one that works.
+**Before you scrape a page, find out the cheapest legal way to do it, and get the code.**
 
-| Layer | Where the needle is found | Verdict |
+Give it a **URL** and a **needle** (a value you can see on the page: a price, a title). It checks that the site
+allows automated access, then tries the sources from cheapest to most expensive, stops at the first one that works,
+and hands you a **ready-to-run Python script** for it.
+
+```text
+$ apifinder https://shop.example/product/42 --needle 1499 --browser
+
+# Triage: Layer 3: hidden API
+- Verdict: A hidden API returns the value: call it directly with requests. No browser needed.
+- Hidden API: GET https://shop.example/api/product/42
+- Headers needed: X-Requested-With
+- Speed: browser 5.9 s, direct call 0.01 s (about 1000x faster)
+
+## Ready-to-run Python (requests)
+  ... a complete script that prints the price ...
+```
+
+## Why it exists
+
+Most scraping projects start a browser (slow, heavy, fragile) for pages that never needed one. The page you see is
+often fed by a small JSON API, or the data is already inside the HTML. This tool answers one question in seconds:
+*what is the lightest, most polite way to get this value?*
+
+| Layer | Where the value is | What you get |
 |---|---|---|
-| L0 | Legal gate: `robots.txt` must allow the URL | stop if refused |
-| L1 | In the raw HTML text | `requests` + BeautifulSoup is enough |
-| L2 | In embedded data (JSON-LD, `__NEXT_DATA__`, ...) | parse this JSON blob |
-| L3 | In a response to a call the page makes (Chrome network log) | call this API directly |
-| L4 | Only in the rendered page | a real browser is needed |
+| L0 | Gate: `robots.txt` must allow the URL | stop if refused (nothing is downloaded) |
+| L1 | In the raw HTML | `requests` + BeautifulSoup, **with a CSS selector checked against the page** |
+| L2 | In embedded data (JSON-LD, `__NEXT_DATA__`, `window.X = {...}`) | the JSON path and a script that reads it |
+| `api_direct` | The URL is itself a JSON API | the JSON path, the paging parameters, a script and a `curl` line |
+| L3 | In a hidden API the page calls (browser network log) | the endpoint, the **minimal headers**, speed-up, script, `curl` |
+| L3_post | Same, but the API is a POST call | the script, **never sent** by the tool (POST can change data) |
+| L4 | Only after JavaScript runs | a real browser is needed (the last resort) |
+| stop signals | `refused` (robots.txt), `blocked` (bot-protection page), `api_forbidden` | the tool stops, it never bypasses |
 
-The idea comes from the course rule: *check the cheapest source first, use a browser last.*
+## Install
 
-## Status
-
-Work in progress, built part by part. **Checkpoint for review: [CHECKPOINT.md](CHECKPOINT.md)** and the [presentation guide](docs/PRESENTATION_GUIDE.md); to test real sites: [TESTING_REAL_WEBSITES.md](docs/TESTING_REAL_WEBSITES.md) (live demo: `python -m demo.run_demo`). See [docs/PLAN.md](docs/PLAN.md) for the full roadmap.
-
-- [x] Project skeleton
-- [x] Legal gate (`robots.txt`)
-- [x] Needle matching, L1 (HTML) and L2 (embedded JSON)
-- [x] Triage pipeline and CLI
-- [x] L3 (browser network log) and L4 (replay with `requests`), demo shop
-- [x] Benchmark (offline) and CI
-
-## Rules this project follows
-
-- Honest User-Agent, in the browser too. No stealth plugins, no CAPTCHA solving, no proxy tricks.
-- A timeout on every request and a pause between requests.
-- `robots.txt` is checked before anything else. Terms of use must be read by a human for each new site.
-- Only sites that were reviewed are on the allowlist in `finder/config.py`.
-
-## Setup
+Python 3.11+. Chrome or Edge is needed only for `--browser`.
 
 ```powershell
+git clone https://github.com/KhadijaBenhamida/WebScraping-project
+cd WebScraping-project
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
-python -m pytest
+pip install -e .
+apifinder --version
 ```
 
-## Visual demo
+(`python -m finder ...` works too, without installing the command.)
+
+## Use
 
 ```powershell
-python -m demo.ui
+apifinder https://books.toscrape.com/ --needle "A Light in the Attic"      # one page
+apifinder https://quotes.toscrape.com/scroll --needle "process of our thinking" --browser
+apifinder URL --needle 1499 --json                                          # for programs
+apifinder --batch pages.csv --out results.json                              # many pages
 ```
 
-Opens http://127.0.0.1:8900: type a URL and a value, click Run, and watch the layers light up (or use the demo-shop buttons).
+`pages.csv` (header required; `browser` is optional, `1` allows the browser step for that row):
 
-## Usage
+```csv
+url,needle,browser
+https://books.toscrape.com/,A Light in the Attic,
+https://quotes.toscrape.com/scroll,process of our thinking,1
+```
+
+Output can be `.json` (everything, including the scripts), `.csv` (one line per page, opens in Excel) or `.md`.
+
+Good citizen options: `--contact you@example.org` (or the `APIFINDER_CONTACT` variable) writes your contact into the
+User-Agent so a site owner can reach you; `--delay` (never below 1 s), `--timeout`, `--max-requests`.
+
+Exit code: `0` a way was found, `2` stopped on purpose (robots.txt, bot wall, forbidden API), `3` not found or error,
+`64` bad arguments.
+
+## What it will never do (by design, not by lack of time)
+
+- Fetch anything before `robots.txt` allows it, on **every** redirect hop and for the hidden API's own host too.
+  If `robots.txt` cannot be read, it refuses.
+- Solve or bypass a captcha / Cloudflare / bot-protection page. It recognises one and **stops**.
+- Copy cookies, tokens or `Authorization` headers into a replay or a script. Only the headers the API was
+  *proven* to need are kept.
+- Send POST/PUT/DELETE requests.
+- Hide behind a browser User-Agent. The User-Agent is honest, in the browser too.
+- Hammer a site: pause between requests, `Crawl-delay` honoured, one retry at most after a timeout/503, a request
+  budget per page, a limit of 200 pages per batch, `robots.txt` read once per site and per run.
+
+It does **not** read the site's terms of use. That part is yours: the tool warns you every time.
+
+## Known limits (tested, documented, not hidden)
+
+- A value that appears only after a click or a login is out of reach (`not_found`).
+- Matching is on **values**, not key names (`gzipped` in `{"gzipped": true}` is a key).
+- A price stored in cents (`2490` for 24.90) does not match `24.90`: that is deliberate, to avoid false positives.
+- WebSocket / EventSource traffic is not looked at; only `XHR` and `fetch` calls.
+- A value split by tags (`1<span>499</span>`) is not found in the HTML layer.
+- Tested with Edge; Chrome is auto-detected but was not part of the live campaigns.
+
+## Develop
 
 ```powershell
-python -m finder https://shop.example/product/1 --needle 1499
-python -m finder https://shop.example/product/1 --needle 1499 --json
+pip install -e ".[dev]"
+python -m pytest                      # offline, fast
+$env:RUN_BROWSER_TESTS = "1"; python -m pytest    # also drives a real browser against the local shop
+python -m demo.ui                     # visual page at http://127.0.0.1:8900
+python -m benchmark.live_test         # the live campaign on real sites (be polite: read the file first)
 ```
 
-Exit code: 0 a layer found, 2 refused by robots.txt, 3 not found / error, 64 bad needle.
-Add `--browser` to look for a hidden API (L3) and confirm with a replay (L4) when the value is not in the HTML.
+Documentation: [how to test real sites](docs/TESTING_REAL_WEBSITES.md), [presentation guide](docs/PRESENTATION_GUIDE.md),
+[checkpoint](CHECKPOINT.md), [changelog](CHANGELOG.md).
+
+## Layout
+
+| File | Role |
+|---|---|
+| `finder/legal.py` | robots.txt parser (wildcards, `$`, longest match, Crawl-delay, sitemaps), cache, retry |
+| `finder/fetch.py` | safe download: UTF-8 first, redirects followed by hand with a robots check on each hop, one retry |
+| `finder/blocks.py` | recognises bot-protection pages |
+| `finder/l1_html.py`, `l2_embedded.py` | search the HTML / embedded JSON, selectors and JSON paths |
+| `finder/l3_network.py`, `l4_replay.py` | browser network log, replay with `requests` (minimal headers) |
+| `finder/triage.py` | the pipeline and the verdict |
+| `finder/snippet.py`, `hints.py` | ready-to-run scripts, paging parameters, feeds and sitemaps |
+| `finder/batch.py`, `cli.py` | many pages, command line |
+| `demo/` | local demo shop and visual page (nothing real is touched) |
+| `benchmark/` | offline benchmark and the live campaign |
+
+Licence: MIT (see [LICENSE](LICENSE)). Using the tool on a site does not give you the right to scrape it.

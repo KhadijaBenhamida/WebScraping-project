@@ -34,10 +34,11 @@ def replayable_headers(captured: dict) -> dict:
 
 
 def replay(candidate: Candidate, needle: Needle, session, sleep=time.sleep, max_requests: int = 10,
-           delay: float = config.DELAY_SECONDS) -> ReplayResult:
+           delay: float | None = None) -> ReplayResult:
     if candidate.method != "GET":
         return ReplayResult(False, note=f"{candidate.method} calls are not replayed yet (only GET).")
 
+    delay = config.DELAY_SECONDS if delay is None else delay
     used = 0
 
     def attempt(extra: dict):

@@ -1,14 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "api-finder"
-version = "0.1.0"
-description = "Hidden API Finder: a triage tool that tells you the cheapest way to scrape a web page."
+version = "0.2.0"
+description = "Hidden API Finder: tells you the cheapest legal way to scrape a value from a web page, and hands you the code."
+readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.11"
+keywords = ["web scraping", "hidden api", "robots.txt", "triage"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Internet :: WWW/HTTP",
+]
 dependencies = [
     "requests>=2.31",
     "beautifulsoup4>=4.12",
     "lxml>=5.0",
     "selenium>=4.20",
 ]
+
+[project.scripts]
+apifinder = "finder.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/KhadijaBenhamida/WebScraping-project"
+
+[tool.setuptools]
+packages = ["finder"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]

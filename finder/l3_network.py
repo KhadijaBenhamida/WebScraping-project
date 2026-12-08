@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import config
+from . import blocks, config
 from .l2_embedded import find_in_json
 from .needle import Needle
 
@@ -40,6 +40,7 @@ class CaptureResult:
     seconds: float = 0.0
     browser: str = ""
     error: str | None = None
+    blocked: str | None = None          # the rendered page is a bot-protection page (name of the protection)
 
 
 # ---------- pure functions (tested offline) ----------
@@ -117,6 +118,7 @@ def make_driver(browser: str = "auto", headless: bool = True):
     options.add_argument(f"--user-agent={config.USER_AGENT}")       # honest, in the browser too
     options.add_argument("--blink-settings=imagesEnabled=false")    # a browser is heavy: no images
     options.add_argument("--disable-gpu")
+    options.page_load_strategy = "eager"                            # we wait for the value ourselves: do not wait for ads
     for key in ("goog:loggingPrefs", "ms:loggingPrefs"):
         options.set_capability(key, {"performance": "ALL"})
     driver = webdriver.Edge(options=options) if name == "edge" else webdriver.Chrome(options=options)
@@ -147,14 +149,23 @@ def capture(url: str, needle: Needle, browser: str = "auto", headless: bool = Tr
         result.browser = getattr(driver, "_finder_browser", "browser")
         driver.get(url)
         deadline = time.monotonic() + wait_seconds
+        scrolled = False
+        text = ""
         while True:                                      # explicit wait: until the needle is on screen
             text = driver.execute_script("return document.body ? document.body.innerText : ''") or ""
             if needle.search(text):
                 result.needle_in_rendered = True
                 break
             if time.monotonic() >= deadline:
-                break
+                if scrolled:
+                    break
+                scrolled = True                          # one scroll to the bottom: lazy / infinite lists load there
+                driver.execute_script("window.scrollTo(0, document.body ? document.body.scrollHeight : 0)")
+                deadline = time.monotonic() + min(4.0, wait_seconds)
+                continue
             sleep(0.25)
+        if not result.needle_in_rendered and isinstance(text, str):
+            result.blocked = blocks.detect_block(200, {}, text)
         candidates = parse_performance_log(driver.get_log("performance"))
         for candidate in candidates:
             body = _fetch_body(driver, candidate.request_id)
