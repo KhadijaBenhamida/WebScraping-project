@@ -44,6 +44,14 @@ def test_another_website_cannot_use_the_tool(base):
     assert post(base, payload, {"Content-Type": "text/plain"})[0] == 415           # forces a CORS preflight in browsers
 
 
+def test_an_unexpected_error_gives_a_500_not_a_hanging_page(base, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(ui, "triage", broken)
+    status, body = post(base, {"url": "http://127.0.0.1:1/x", "needle": "1499"})
+    assert status == 500 and "boom" in body["error"]
+
+
 def test_bad_inputs_are_refused_without_any_network(base):
     assert post(base, {"url": "file:///etc/passwd", "needle": "1499"})[0] == 400
     status, body = post(base, {"url": "http://127.0.0.1:1/x", "needle": "19"})

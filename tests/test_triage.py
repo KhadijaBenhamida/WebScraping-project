@@ -24,7 +24,7 @@ class FakeSession:
     def __init__(self, routes):
         self.routes, self.asked = routes, []
 
-    def get(self, url, timeout=None, headers=None):
+    def get(self, url, timeout=None, headers=None, **kwargs):
         self.asked.append(url)
         result = self.routes[url]
         if isinstance(result, Exception):

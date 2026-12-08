@@ -9,7 +9,7 @@ import sys
 from . import l3_network, report
 from .triage import triage
 
-EXIT = {"L1": 0, "L2": 0, "L3": 0, "L4": 0, "refused": 2, "api_forbidden": 2, "L3_L4": 3, "not_found": 3, "error": 3}
+EXIT = {"L1": 0, "L2": 0, "api_direct": 0, "L3": 0, "L4": 0, "refused": 2, "api_forbidden": 2, "L3_L4": 3, "not_found": 3, "error": 3}
 
 
 def main(argv=None) -> int:
@@ -22,6 +22,8 @@ def main(argv=None) -> int:
     parser.add_argument("--show", action="store_true", help="show the browser window (default: headless)")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):                       # pages contain £ € ₹ accents: never crash on printing
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     def capture(url, needle):
         return l3_network.capture(url, needle, browser=args.browser_name, headless=not args.show)

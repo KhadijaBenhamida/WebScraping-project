@@ -11,6 +11,7 @@ TITLES = {
     "L4": "Layer 4: a browser is needed",
     "L3_L4": "Layers 3-4: hidden API or browser (not checked)",
     "api_forbidden": "Hidden API found, but its robots.txt forbids it",
+    "api_direct": "The URL is itself a JSON API",
     "not_found": "Not found",
     "refused": "Refused",
     "error": "Error",

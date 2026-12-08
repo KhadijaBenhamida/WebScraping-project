@@ -22,7 +22,7 @@ class _Response:
 
 class _FixtureSession:
     """Answers robots.txt with "allow all" and every page with its saved file. No network."""
-    def get(self, url, timeout=None, headers=None):
+    def get(self, url, timeout=None, headers=None, **kwargs):
         if url.endswith("/robots.txt"):
             return _Response(200, "User-agent: *\nAllow: /\n")
         return _Response(200, (HERE / "fixtures" / url.rsplit("/", 1)[1]).read_text(encoding="utf-8"))

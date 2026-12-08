@@ -10,7 +10,7 @@ a request budget, and a 429 stops everything at once. A 200 is only a success if
 import time
 from dataclasses import dataclass, field
 
-from . import config
+from . import config, fetch
 from .l3_network import Candidate
 from .needle import Needle
 
@@ -49,11 +49,11 @@ def replay(candidate: Candidate, needle: Needle, session, sleep=time.sleep, max_
             jar.clear()                                        # a replay must never carry a session along
         started = time.perf_counter()                          # fine clock: a fast call is a few milliseconds
         response = session.get(candidate.url, timeout=config.TIMEOUT,
-                               headers={"User-Agent": config.USER_AGENT, **extra})
-        return response, time.perf_counter() - started
+                               headers={"User-Agent": config.USER_AGENT, **extra}, allow_redirects=False)
+        return response, time.perf_counter() - started                # a redirect is never followed unchecked
 
     def good(response) -> bool:
-        return response.status_code == 200 and bool(needle.search(response.text))
+        return response.status_code == 200 and bool(needle.search(fetch.decode(response)))
 
     def result(ok, response, seconds, headers, note=""):
         return ReplayResult(ok, response.status_code if response is not None else None, seconds, headers, used, note)

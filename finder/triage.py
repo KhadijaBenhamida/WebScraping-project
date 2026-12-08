@@ -1,21 +1,26 @@
 """The triage: legal gate, then the cheapest layer first, stop at the first layer that finds the needle.
 
-L0 robots.txt -> L1 visible HTML -> L2 embedded JSON -> (only with use_browser=True)
-L3 hidden API found in the browser network log, confirmed by a replay with requests -> L4 browser really needed.
+L0 robots.txt -> L1 HTML (text, then attributes) -> L2 embedded JSON (then raw script text)
+-> (only with use_browser=True) L3 hidden API found in the browser network log, confirmed by a replay with requests
+-> L4 browser really needed.  A URL that is itself JSON is answered directly ("api_direct").
 """
+import json
 import time
 from dataclasses import dataclass, field
 
 import requests
 
-from . import config, l3_network, l4_replay, legal
+from . import config, fetch, l3_network, l4_replay, legal
 from .l1_html import search_html
-from .l2_embedded import search_embedded
+from .l2_embedded import find_in_json, search_embedded
 from .needle import Needle
 
 RECOMMENDATION = {
     "L1": "The value is in the raw HTML: requests + BeautifulSoup is enough. No browser needed.",
     "L2": "The value is in JSON embedded in the page: parse that JSON. No browser, no HTML selectors.",
+    "L2_raw": ("The value is in the page source, inside a <script> that is not clean JSON (for example "
+               "`var data = [...]`): download the page and extract it with a regular expression. No browser needed."),
+    "api_direct": "This URL is itself a JSON API: use requests and response.json(). No HTML, no browser.",
     "L3": "A hidden API returns the value: call it directly with requests. No browser needed.",
     "L4": "The value only exists after JavaScript runs in the page: a real browser is needed (the last resort).",
     "not_found": "The needle was not found anywhere, even in the rendered page. Check the value you typed.",
@@ -30,7 +35,7 @@ RECOMMENDATION = {
 class Verdict:
     url: str
     needle: str
-    layer: str                      # refused | error | L1 | L2 | L3 | L4 | api_forbidden | not_found | L3_L4 (no browser)
+    layer: str                      # refused | error | L1 | L2 | api_direct | L3 | L4 | api_forbidden | not_found | L3_L4
     recommendation: str
     evidence: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -51,6 +56,7 @@ def make_session() -> requests.Session:
 
 def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, capture_fn, replay_fn) -> Verdict:
     """Layers 3 and 4: only reached when the page needs JavaScript."""
+    sleep(config.DELAY_SECONDS)                                   # the page was just downloaded: pause before the browser
     capture = (capture_fn or l3_network.capture)(url, needle)
     used += 1                                                     # one page load in the browser
     verdict_base = {**verdict_base, "requests_used": used}
@@ -105,28 +111,51 @@ def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_brows
 
     sleep(max(config.DELAY_SECONDS, decision.crawl_delay or 0))   # be polite: pause before the page
     try:
-        response = session.get(url, timeout=config.TIMEOUT, headers={"User-Agent": config.USER_AGENT})
+        fetched = fetch.fetch_page(session, url, sleep)
     except requests.RequestException as error:
         return Verdict(url, needle_text, "error", f"The page could not be downloaded ({type(error).__name__}).",
                        legal_reason=decision.reason, warnings=warnings, requests_used=used + 1)
-    used += 1
+    used += fetched.requests_used
+    if fetched.refused:
+        return Verdict(url, needle_text, "refused",
+                       f"Stopped: the page redirects to {fetched.url}, which is {fetched.refused.reason}.",
+                       legal_reason=fetched.refused.reason, warnings=warnings, requests_used=used)
+    if fetched.url != url:
+        warnings.append(f"Redirected to {fetched.url} (allowed by its robots.txt).")
+    response = fetched.response
     if response.status_code != 200:
         note = "A challenge or block is a signal to stop, not to bypass." if response.status_code in (403, 429) else ""
         return Verdict(url, needle_text, "error", f"The page answered {response.status_code}. {note}".strip(),
                        legal_reason=decision.reason, warnings=warnings, requests_used=used)
 
-    html = response.text
-    l1 = search_html(html, needle)
+    text = fetch.decode(response)
+    if "json" in fetch.content_type(response):                   # the URL is an API, not a page
+        try:
+            hits = find_in_json(json.loads(text), needle)
+        except ValueError:
+            hits = []
+        if hits:
+            evidence = [f"{h.path} = {h.value!r}" for h in hits[:5]]
+            return Verdict(url, needle_text, "api_direct", RECOMMENDATION["api_direct"], evidence, warnings,
+                           decision.reason, used)
+        return Verdict(url, needle_text, "not_found", RECOMMENDATION["not_found"],
+                       ["The URL answers with JSON, but the needle is not in it."], warnings, decision.reason, used)
+
+    l1 = search_html(text, needle)
     if l1.found:
-        evidence = [f"{len(l1.hits)} match(es) in visible text. First: <{h.tag}> ...{h.snippet}..." for h in l1.hits[:1]]
+        evidence = [f"{len(l1.hits)} match(es) in the HTML. First: <{h.tag}> ...{h.snippet}..." for h in l1.hits[:1]]
         return Verdict(url, needle_text, "L1", RECOMMENDATION["L1"], evidence, warnings, decision.reason, used)
 
-    l2 = search_embedded(html, needle)
+    l2 = search_embedded(text, needle)
     if l2.found:
+        if l2.raw_only:
+            evidence = [f"{len(l2.hits)} match(es) in script text. First: ...{h.value}..." for h in l2.hits[:1]]
+            return Verdict(url, needle_text, "L2", RECOMMENDATION["L2_raw"], evidence, warnings, decision.reason, used)
         evidence = [f"{hit.source} -> {hit.path} = {hit.value!r}" for hit in l2.hits[:5]]
         return Verdict(url, needle_text, "L2", RECOMMENDATION["L2"], evidence, warnings, decision.reason, used)
 
-    searched = f"Searched the visible text and {l2.blobs_scanned} embedded JSON document(s): no match."
+    searched = (f"Searched the HTML (text and attributes), {l2.blobs_scanned} embedded JSON document(s) and the "
+                f"script text: no match.")
     if not use_browser:
         return Verdict(url, needle_text, "L3_L4", RECOMMENDATION["L3_L4"], [searched], warnings, decision.reason, used)
 

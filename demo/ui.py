@@ -21,6 +21,7 @@ LABELS = [("L0", "robots.txt gate"), ("L1", "Raw HTML"), ("L2", "Embedded JSON")
 STATES = {
     "refused":   ["stop", "skip", "skip", "skip", "skip"],
     "api_forbidden": ["ok", "miss", "miss", "stop", "skip"],
+    "api_direct": ["ok", "skip", "skip", "found", "skip"],
     "error":     ["ok", "skip", "skip", "skip", "skip"],
     "L1":        ["ok", "found", "skip", "skip", "skip"],
     "L2":        ["ok", "miss", "found", "skip", "skip"],
@@ -45,6 +46,8 @@ def run_triage(payload: dict) -> tuple[int, dict]:
                          capture_fn=lambda u, n: l3_network.capture(u, n, headless=not payload.get("show")))
     except ValueError as error:
         return 400, {"error": f"Bad needle: {error}"}
+    except Exception as error:                                   # never leave the page waiting forever
+        return 500, {"error": f"Unexpected error: {type(error).__name__}: {error}"}
     return 200, {**asdict(verdict), "ladder": ladder(verdict.layer)}
 
 

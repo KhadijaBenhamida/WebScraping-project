@@ -10,7 +10,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
-from .needle import Needle
+from .needle import Needle, snippet
 
 MAX_HITS = 50
 MAX_DEPTH = 40
@@ -36,6 +36,7 @@ class L2Result:
     found: bool
     hits: list[JsonHit] = field(default_factory=list)
     blobs_scanned: int = 0
+    raw_only: bool = False          # True: found in script text, not as parseable JSON
 
 
 def extract_blobs(html: str) -> list[Blob]:
@@ -85,9 +86,26 @@ def find_in_json(data: Any, needle: Needle, source: str = "") -> list[JsonHit]:
     return hits
 
 
+def search_script_text(html: str, needle: Needle) -> list[JsonHit]:
+    """Fallback: the needle is inside a <script> that is not clean JSON (`var data = [...]`, escaped data streams).
+    The value IS in the page source, so no browser is needed: extract it with a regular expression."""
+    soup = BeautifulSoup(html, "lxml")
+    hits: list[JsonHit] = []
+    for script in soup.find_all("script"):
+        text = script.string or script.get_text() or ""
+        for start, end in needle.search(text):
+            hits.append(JsonHit("script text (not clean JSON)", "", snippet(text, start, end)))
+            if len(hits) >= MAX_HITS:
+                return hits
+    return hits
+
+
 def search_embedded(html: str, needle: Needle) -> L2Result:
     blobs = extract_blobs(html)
     hits: list[JsonHit] = []
     for blob in blobs:
         hits.extend(find_in_json(blob.data, needle, blob.source))
-    return L2Result(bool(hits), hits[:MAX_HITS], len(blobs))
+    if hits:
+        return L2Result(True, hits[:MAX_HITS], len(blobs))
+    raw = search_script_text(html, needle)
+    return L2Result(bool(raw), raw, len(blobs), raw_only=bool(raw))

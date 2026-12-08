@@ -19,7 +19,7 @@ class ApiSession:
     def __init__(self, required=(), body='{"price": 1499}', fail_status=403):
         self.required, self.body, self.fail_status, self.calls = set(required), body, fail_status, []
 
-    def get(self, url, timeout=None, headers=None):
+    def get(self, url, timeout=None, headers=None, **kwargs):
         self.calls.append(dict(headers))
         if self.required <= set(headers):
             return R(200, self.body)
@@ -87,7 +87,7 @@ SHELL = '<html><body><div id="root"></div></body></html>'
 
 
 class PageSession:
-    def get(self, url, timeout=None, headers=None):
+    def get(self, url, timeout=None, headers=None, **kwargs):
         return R(200, PAGE_ROBOTS if url.endswith("robots.txt") else SHELL)
 
 
@@ -112,7 +112,7 @@ def test_triage_l3_with_speedup():
 
 def test_api_forbidden_by_its_own_robots_is_never_called():
     class Session:
-        def get(self, url, timeout=None, headers=None):
+        def get(self, url, timeout=None, headers=None, **kwargs):
             if url == "https://shop.example/robots.txt":
                 return R(200, "User-agent: *\nAllow: /\n")
             if url == "http://s/robots.txt":                       # the API lives on another host with its own rules
@@ -139,7 +139,7 @@ def test_replay_never_carries_cookies():
             self.cookies.set("sid", "secret", domain="s")
             self.cookies_at_call = []
 
-        def get(self, url, timeout=None, headers=None):
+        def get(self, url, timeout=None, headers=None, **kwargs):
             self.cookies_at_call.append(len(self.cookies))
             return super().get(url, timeout, headers)
 
