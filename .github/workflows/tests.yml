@@ -67,6 +67,6 @@ jobs:
           srv, base = shop.start(0)
           from finder.triage import triage
           v = triage(base + '/p/hidden', '1499', use_browser=True)
-          print(v.layer, v.requests_used, v.evidence, v.warnings, getattr(v, 'error', ''))
+          import dataclasses; print({k: x for k, x in dataclasses.asdict(v).items() if k not in ('python_code', 'ladder', 'doors')})
           assert v.layer == 'L3', v.layer
           "
