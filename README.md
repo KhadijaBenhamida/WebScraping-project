@@ -59,11 +59,13 @@ apifinder https://quotes.toscrape.com/scroll --needle "process of our thinking" 
 apifinder https://www.scrapethissite.com/pages/ajax-javascript/ --needle Spotlight --click ".year-link"
 apifinder https://api.github.com/repos/psf/requests/releases/latest --needle tag_name --match key
 apifinder https://en.wikipedia.org/wiki/Python_(programming_language) --needle "Guido van Rossum" --check-terms
+apifinder https://www.nytimes.com/ --needle Trump --doors                   # captcha wall -> official RSS feed
 apifinder URL --needle 1499 --json                                          # for programs
 apifinder --batch pages.csv --out results.json                              # many pages
 ```
 
-Or use the web interface: `python -m demo.ui` (prints its address; example buttons included).
+Or use the web interface: `python -m demo.ui` (prints its address): a guided tour of ten scenes for a presentation, a lab with
+every option and example buttons, and a scoreboard.
 
 `pages.csv` (header required; optional columns: `browser` = 1, `match` = key, `click` = selectors separated by `|`):
 
@@ -105,6 +107,7 @@ The terms of use are read only on request (`--check-terms`) and quoted, never in
 | Prices stored in cents | Found automatically for decimal needles (`24.90` finds `2490`), with a warning | Currencies converted for you |
 | Terms of use | `--check-terms` reads them (if robots.txt allows) and quotes the sentences about automated access | Legal advice: a person decides |
 | Only tested with Edge | CI runs real-browser tests with Chrome (Linux, Windows) and Edge (Windows) | Firefox (no network log through Selenium) |
+| A site says no (robots.txt, bot wall) | `--doors`: the wall is left alone; the tool reads the publisher's own RSS feed if robots.txt allows it, and lists official API pages (key of yours needed) | Solving captchas, proxies, disguises, using keys it was not given |
 | Mostly sandbox evidence | The live campaign mixes sandboxes with 100+ real production sites and reports both separately | Sites that refuse: the tool stops, that is the point |
 
 Still true: WebSocket / EventSource traffic is not looked at; a value that is the result of a calculation in the

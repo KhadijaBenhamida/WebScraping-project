@@ -62,6 +62,9 @@ Value hidden behind a button or tab? Name it: `--click ".year-link"` (max 3 clic
 are refused). A field name instead of a value? `--needle tag_name --match key`. A login wall? The tool stops: use the
 site's official API with your own key.
 
+A site refuses (robots.txt) or shows a captcha? Add `--doors`: the tool leaves the wall alone and reads the site's own
+RSS feed if robots.txt allows it (try `https://www.nytimes.com/` with needle `Trump`).
+
 Add `--show` to watch the browser, `--json` for machine-readable output, `--browser-name edge` or `chrome` to choose.
 The first browser run may download the browser driver (needs internet once, about 30 s).
 

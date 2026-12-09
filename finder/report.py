@@ -9,6 +9,7 @@ TITLES = {
     "L2": "Layer 2: embedded data",
     "L3": "Layer 3: hidden API",
     "L3_post": "Layer 3: hidden API (POST, not replayed)",
+    "official_feed": "Page closed to robots, but the publisher's own feed has it",
     "blocked": "Blocked by a bot-protection page: stop",
     "login_wall": "Behind a login: the tool never logs in",
     "L4": "Layer 4: a browser is needed",
@@ -42,6 +43,12 @@ def to_markdown(verdict: Verdict) -> str:
                      f"(about {verdict.speedup:.0f}x faster)")
     if verdict.evidence:
         lines += ["", "## Evidence", *[f"- {item}" for item in verdict.evidence]]
+    if verdict.doors:
+        lines += ["", "## Official doors (what the site publishes for programs)"]
+        for door in verdict.doors:
+            lines.append(f"- **{door['kind']}** [{door['status']}] {door['url']}: {door['label']}"
+                         + (f" ({door['note']})" if door["note"] else ""))
+            lines += [f"  - what it offers: {title}" for title in door["sample"][:3]]
     if verdict.terms_verdict:
         label = {"prohibits": "the terms appear to FORBID automated collection", "mentions": "the terms mention "
                  "automated access", "silent": "nothing about automated access found", "unread": "not read",

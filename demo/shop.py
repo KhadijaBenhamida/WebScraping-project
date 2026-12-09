@@ -7,6 +7,7 @@ One product (Oversized Polo, price 1499) shown in five ways, one per layer:
   /p/hidden       JavaScript calls /api/product/42 and draws the price        -> L3
   /p/browseronly  JavaScript computes the price, no API at all                -> L4
   /private/page   disallowed by robots.txt                                    -> refused
+  /rss.xml        the shop's own RSS feed (the 'official door' when a page is closed)
 
 /api/product/42 answers 403 unless the request has the header  X-Requested-With: fetch  (the page sends it).
 That gives the tool something to find: the MINIMAL headers the API needs.
@@ -63,6 +64,12 @@ CENTS_PAGE = ('<html><body><div id="__next"></div><script id="__NEXT_DATA__" typ
 HIDDEN_CENTS = """<html><body><span id="p">Loading...</span>
 <script>setTimeout(() => fetch('/api/cents').then(r => r.json()).then(d => {
   document.getElementById('p').textContent = '\u20b9 ' + (d.price / 100).toFixed(2); }), 300);</script></body></html>"""
+FEED = ("<?xml version='1.0' encoding='UTF-8'?><rss version='2.0'><channel><title>Demo shop news</title>"
+        "<item><title>Oversized Polo is back</title><link>http://127.0.0.1/p/static</link>"
+        "<description>The Oversized Polo is on sale at INR 1,499 this week.</description></item>"
+        "<item><title>New hoodies</title><link>http://127.0.0.1/p/many</link><description>Three colours.</description>"
+        "</item></channel></rss>")
+
 PAGES = {"/p/split": SPLIT, "/p/login": LOGIN, "/p/withterms": WITH_TERMS, "/terms": TERMS, "/cgu": TERMS_FR,
          "/terms-silent": TERMS_SILENT, "/p/withterms-fr": WITH_TERMS_FR, "/p/withterms-silent": WITH_TERMS_SILENT,
          "/p/withterms-private": WITH_TERMS_PRIVATE, "/p/cents": CENTS_PAGE, "/p/hidden-cents": HIDDEN_CENTS,
@@ -117,6 +124,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, "<div class='product'><h2>Chaz Kangeroo Hoodie</h2><span>$52</span></div>", "text/html")
         elif path == "/file.pdf":
             self._send(200, "%PDF-1.4 1499", "application/pdf")
+        elif path == "/rss.xml":
+            self._send(200, FEED, "application/rss+xml")
         elif path == "/p/blocked":
             self._send(403, BLOCKED, "text/html; charset=utf-8")
         elif path == "/p/flaky":

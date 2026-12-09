@@ -16,7 +16,7 @@ import sys
 from . import __version__, batch, config, l3_network, report
 from .triage import triage
 
-EXIT = {"L1": 0, "L2": 0, "api_direct": 0, "L3": 0, "L3_post": 0, "L4": 0, "refused": 2, "api_forbidden": 2,
+EXIT = {"L1": 0, "L2": 0, "api_direct": 0, "official_feed": 0, "L3": 0, "L3_post": 0, "L4": 0, "refused": 2, "api_forbidden": 2,
         "blocked": 2, "login_wall": 2, "L3_L4": 3, "not_found": 3, "error": 3}
 
 
@@ -34,6 +34,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "The tool refuses to click anything that buys, logs in, deletes or submits a form")
     parser.add_argument("--match", choices=["value", "key"], default="value",
                         help="value (default): the needle is a value you see. key: it is a field name inside the JSON")
+    parser.add_argument("--doors", action="store_true",
+                        help="if the site stops the tool (robots.txt or a bot wall), look for the site's own RSS feed or "
+                             "official API pages and read the feeds robots.txt allows. The wall itself is never touched")
     parser.add_argument("--check-terms", action="store_true",
                         help="also find and read the site's terms of use (one more request) and quote what they say "
                              "about scraping / automated access. Not legal advice")
@@ -74,7 +77,7 @@ def main(argv=None) -> int:
         return _run_batch(args, capture)
     try:
         verdict = triage(args.url, args.needle, use_browser=args.browser or bool(args.click), capture_fn=capture,
-                         match=args.match, clicks=args.click, check_terms=args.check_terms)
+                         match=args.match, clicks=args.click, check_terms=args.check_terms, find_doors=args.doors)
     except ValueError as error:
         print(f"Bad needle: {error}", file=sys.stderr)
         return 64

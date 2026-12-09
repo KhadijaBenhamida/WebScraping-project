@@ -48,7 +48,8 @@ def run_one(row: dict, run_code: bool = True) -> dict:
     try:
         clicks = [c.strip() for c in (row.get("click") or "").split("|") if c.strip()]
         verdict = triage(row["url"], row["needle"], session=SESSION, use_browser=row["browser"] == "1",
-                         match=(row.get("match") or "value"), clicks=clicks, check_terms=(row.get("terms") or "") == "1")
+                         match=(row.get("match") or "value"), clicks=clicks, check_terms=(row.get("terms") or "") == "1",
+                         find_doors=(row.get("doors") or "") == "1")
         got, requests_used = verdict.layer, verdict.requests_used
         detail = (verdict.evidence[-1] if verdict.evidence else verdict.recommendation)[:110]
         extra = "; ".join(verdict.warnings[:2])

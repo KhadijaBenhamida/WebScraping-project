@@ -105,3 +105,41 @@ def test_a_full_run_through_the_interface_with_the_local_shop(base, monkeypatch)
         assert body["layer"] == "login_wall" and body["ladder"][0]["state"] == "stop"
     finally:
         shop_server.shutdown()
+
+
+# ---------- version 0.4: official doors and the presentation page ----------
+def test_the_page_has_the_tour_the_lab_and_the_doors_option(base):
+    with urllib.request.urlopen(base + "/") as response:
+        page = response.read().decode("utf-8")
+    for needle in ('id="doors"', "Guided tour", "Scoreboard", "nytimes.com", "no captcha solved", "official door"):
+        assert needle in page
+    assert page.count('kind: "') >= 10                                 # ten scenes in the tour
+
+
+def test_doors_option_reaches_the_triage_and_the_ladder_gets_a_sixth_step(monkeypatch):
+    seen = {}
+
+    def fake(url, needle, **kwargs):
+        seen.update(kwargs)
+        raise RuntimeError("stop here")
+    monkeypatch.setattr(ui, "triage", fake)
+    ui.run_triage({"url": "http://127.0.0.1:1/x", "needle": "1499", "doors": True})
+    assert seen["find_doors"] is True
+    ui.run_triage({"url": "http://127.0.0.1:1/x", "needle": "1499"})
+    assert seen["find_doors"] is False
+    rows = ui.ladder("official_feed", "found")
+    assert len(rows) == 6 and rows[0]["state"] == "stop" and rows[5] == {"id": "Door", "label": ui.DOOR_LABEL[1], "state": "found"}
+    assert len(ui.ladder("blocked")) == 5
+
+
+def test_blocked_page_then_feed_through_the_interface(base, monkeypatch):
+    from finder import config
+    monkeypatch.setattr(config, "DELAY_SECONDS", 0)
+    shop_server, shop_url = __import__("demo.shop", fromlist=["start"]).start()
+    try:
+        status, body = post(base, {"url": shop_url + "/p/blocked", "needle": "1499", "doors": True})
+        assert status == 200 and body["layer"] == "official_feed" and body["ladder"][-1]["state"] == "found"
+        status, body = post(base, {"url": shop_url + "/p/blocked", "needle": "1499"})
+        assert body["layer"] == "blocked" and len(body["ladder"]) == 5
+    finally:
+        shop_server.shutdown()

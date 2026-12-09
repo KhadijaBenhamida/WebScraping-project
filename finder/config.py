@@ -1,7 +1,7 @@
 """Settings shared by the whole tool. Change them here, or at run time with configure() / the command-line options."""
 import os
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 PROJECT_URL = "https://github.com/KhadijaBenhamida/WebScraping-project"
 
 TIMEOUT = 20            # seconds, on every request

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Hidden API Finder</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#16202f;--mut:#5b6577;--line:#dde1e8;--bg:#f3f5f9;--card:#fff;--blue:#1f5fd6;--green:#13894a;--greenbg:#e6f6ec;
+--red:#c9302c;--redbg:#fdeceb;--amber:#9a6700;--amberbg:#fff6df;--teal:#0b7f86;--tealbg:#e3f5f6;--navy:#0f1b33}
+*{box-sizing:border-box}
+body{font:16px/1.55 system-ui,"Segoe UI",sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+body.present{font-size:19px}
+header{background:linear-gradient(120deg,#0f1b33,#1d3a73);color:#fff;padding:22px 0 0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:28px;font-weight:800;letter-spacing:-.02em}.logo span{color:#7fb0ff}
+.ver{background:#ffffff22;border-radius:99px;padding:2px 10px;font-size:13px}
+.spacer{flex:1}
+.pill{background:#ffffff1c;color:#fff;border:1px solid #ffffff44;border-radius:99px;padding:6px 14px;font-size:14px;cursor:pointer}
+.pill:hover{background:#ffffff33}
+.tagline{font-size:19px;margin:10px 0 16px;color:#d9e5ff;max-width:820px}
+.rules{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding-bottom:16px}
+.rule{background:#ffffff14;border:1px solid #ffffff26;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.3}
+.rule b{display:block;color:#9fe3b8;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+nav{display:flex;gap:4px}
+nav button{background:transparent;color:#bcd0f5;border:0;padding:10px 18px;font-size:16px;font-weight:600;cursor:pointer;border-radius:10px 10px 0 0}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{padding:22px 0 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+h2{margin:0 0 6px;font-size:22px}h3{margin:0 0 6px;font-size:17px}
+.mut{color:var(--mut)}.small{font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}
+input[type=text],textarea{width:100%;padding:10px;border:1px solid #c5ccd8;border-radius:8px;font-size:15px;font-family:inherit}
+textarea{height:60px;font:13px ui-monospace,Consolas,monospace}
+.row{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:10px 0 12px;font-size:14px}
+.opts label{font-weight:500;margin:0;display:flex;gap:8px;align-items:flex-start}.opts small{color:var(--mut);display:block}
+button.go{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 26px;font-size:16px;font-weight:700;cursor:pointer}
+button.go:disabled{opacity:.55;cursor:wait}
+button.alt{background:#eef1f6;color:var(--ink);border:0;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer}
+button.alt:disabled{opacity:.4;cursor:default}
+.ex h4{margin:14px 0 4px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.ex button{background:#eef1f6;color:var(--ink);margin:3px 5px 0 0;font-size:13px;padding:6px 10px;border:0;border-radius:8px;cursor:pointer}
+.ex button:hover{background:#dfe6f3}
+/* tour */
+.scene{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+.badge{display:inline-block;border-radius:99px;font-size:12px;font-weight:700;padding:2px 10px;margin-right:6px;text-transform:uppercase;letter-spacing:.04em}
+.b-local{background:#e8edf7;color:#34508a}.b-real{background:#fde9d6;color:#9a4a00}.b-stop{background:var(--redbg);color:var(--red)}
+.dots{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.dot{width:34px;height:8px;border-radius:99px;background:#cfd6e4;cursor:pointer;border:0;padding:0}
+.dot.on{background:var(--blue)}.dot.done{background:#7fb0ff}
+.say{border-left:4px solid var(--blue);background:#f0f5ff;padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0}
+.say ul{margin:4px 0 0;padding-left:20px}
+/* result */
+.banner{border-radius:14px;padding:16px 20px;margin-bottom:14px;display:flex;gap:14px;align-items:flex-start;border:1px solid}
+.banner .ic{font-size:30px;line-height:1}
+.banner .t{font-size:21px;font-weight:800;margin:0 0 2px}
+.banner.good{background:var(--greenbg);border-color:#9fd8b3}.banner.good .t{color:var(--green)}
+.banner.door{background:var(--tealbg);border-color:#8fd3d7}.banner.door .t{color:var(--teal)}
+.banner.stop{background:var(--redbg);border-color:#f0b4b4}.banner.stop .t{color:var(--red)}
+.banner.neutral{background:var(--amberbg);border-color:#ecd9a8}.banner.neutral .t{color:var(--amber)}
+.ladder{display:flex;align-items:stretch;gap:0;margin:6px 0 4px;overflow-x:auto}
+.st{flex:1;min-width:120px;padding:10px 12px;background:#eef1f6;border-radius:10px;position:relative;opacity:0;transform:translateY(8px);transition:all .35s}
+.st.in{opacity:1;transform:none}
+.st+.st{margin-left:18px}.st+.st:before{content:"›";position:absolute;left:-15px;top:50%;transform:translateY(-50%);color:#9aa3b2;font-size:22px}
+.st .n{font-size:12px;font-weight:800;color:var(--mut)}.st .l{font-size:14px;font-weight:600;line-height:1.25}
+.st .s{font-size:12px;margin-top:4px;font-weight:700}
+.st.found{background:var(--greenbg)}.st.found .s{color:var(--green)}
+.st.ok .s{color:#2b6fcf}.st.miss{background:var(--amberbg)}.st.miss .s{color:var(--amber)}
+.st.stop{background:var(--redbg)}.st.stop .s{color:var(--red)}.st.skip{opacity:.5}.st.skip.in{opacity:.5}
+.st.door{background:var(--tealbg)}.st.door .s{color:var(--teal)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.tile{background:#f6f8fb;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.tile b{display:block;font-size:26px;line-height:1.1}.tile span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.receipt{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.chip{background:var(--greenbg);color:#0d6a39;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:600}
+.why{background:#fff;border:1px dashed #d9a3a1;border-radius:12px;padding:12px 16px;margin:10px 0}
+.why b{color:var(--red)}
+.doorbox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fff}
+.doorbox.found{border-color:#8fd3d7;background:var(--tealbg)}
+.doorbox code{font-size:12px;word-break:break-all}
+.tag{font-size:11px;font-weight:800;text-transform:uppercase;border-radius:6px;padding:1px 7px;background:#e8edf7;color:#34508a;margin-right:6px}
+.tag.found{background:#0b7f86;color:#fff}.tag.needs_key{background:#fff0c7;color:#7a5200}.tag.off_limits{background:var(--redbg);color:var(--red)}
+ul{padding-left:20px;margin:6px 0}.warn{color:#8a5a00;font-size:14px}
+pre.code{background:#0f1b33;color:#e6edf7;padding:14px;border-radius:10px;overflow:auto;font-size:13px;margin:6px 0;white-space:pre}
+.codehead{display:flex;align-items:center;gap:8px;margin-top:10px}
+.codehead button{margin-left:auto;background:#eef1f6;border:0;border-radius:8px;padding:5px 12px;font-weight:600;cursor:pointer;font-size:13px}
+.terms{border-left:4px solid var(--red);padding:6px 12px;background:#fff;margin:8px 0}.terms.amber{border-color:#c98a00}
+.score{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.hidden{display:none}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid #ffffff88;border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
+body.present .advanced{display:none}
+@media(max-width:820px){.rules{grid-template-columns:repeat(2,1fr)}.row,.opts{grid-template-columns:1fr}.tiles,.score{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<header><div class="wrap">
+ <div class="top"><div class="logo">Hidden API <span>Finder</span></div><span class="ver" id="ver"></span><span class="spacer"></span>
+  <button class="pill" id="present" title="Bigger text, fewer options">Presentation mode</button></div>
+ <p class="tagline">What is the cheapest <b>legal</b> way to get this value from a web page? The tool asks permission first, tries the layers from cheapest to heaviest, stops at the first that works, and hands you the code. When a site says no, it <b>stops</b> &mdash; then looks for the door the site opens on purpose.</p>
+ <div class="rules">
+  <div class="rule"><b>1 &middot; Ask first</b>robots.txt is read before any page</div>
+  <div class="rule"><b>2 &middot; Be honest</b>a real User-Agent with the project address</div>
+  <div class="rule"><b>3 &middot; No login</b>never passwords, never cookies</div>
+  <div class="rule"><b>4 &middot; No captcha tricks</b>a wall is a "no": no solving, no proxies</div>
+  <div class="rule"><b>5 &middot; Read-only</b>GET only; clicks only on what you name</div>
+  <div class="rule"><b>6 &middot; Be gentle</b>pauses, a request budget, no loops</div>
+ </div>
+ <nav><button id="t-tour" class="on">Guided tour</button><button id="t-lab">Try it yourself</button><button id="t-score">Scoreboard</button></nav>
+</div></header>
+<main class="wrap">
+
+<section id="tour">
+ <div class="card">
+  <div class="dots" id="dots"></div>
+  <div class="scene"><div><span id="sbadge"></span><h2 id="stitle"></h2><p class="mut" id="swhy" style="margin:2px 0 0"></p></div>
+   <div style="display:flex;gap:8px"><button class="alt" id="prev">&larr; Back</button><button class="go" id="runscene">Run this scene</button><button class="alt" id="next">Next &rarr;</button></div></div>
+  <div class="small mut" id="sinput" style="margin-top:10px"></div>
+  <div class="small mut" style="margin-top:6px">Keyboard: <b>&rarr;</b> next, <b>&larr;</b> back, <b>R</b> run.</div>
+ </div>
+</section>
+
+<section id="lab" class="hidden">
+ <div class="card">
+  <div class="row"><div><label for="url">Page URL</label><input type="text" id="url" value="__SHOP__/p/hidden"></div>
+  <div><label for="needle">Needle (a value you can see on the page)</label><input type="text" id="needle" value="1499"></div></div>
+  <div class="opts">
+   <label><input type="checkbox" id="browser" checked><span>Use the browser if needed<small>looks for a hidden API (Chrome or Edge, a few seconds)</small></span></label>
+   <label><input type="checkbox" id="doors" checked><span>If the site says no, look for its official door<small>its own RSS feed / API page; the wall itself is never touched</small></span></label>
+   <label><input type="checkbox" id="key"><span>The needle is a field name<small>find a JSON key such as tag_name, not a visible value</small></span></label>
+   <label><input type="checkbox" id="terms"><span>Read the terms of use<small>one more request; quotes what they say about robots and scraping</small></span></label>
+   <label><input type="checkbox" id="show"><span>Show the browser window</span></label>
+  </div>
+  <label for="clicks">Read-only clicks first (optional, one CSS selector per line, max 3)</label>
+  <textarea id="clicks" placeholder="#show"></textarea>
+  <p class="small mut" style="margin:4px 0 12px">The tool clicks only what you name, and refuses anything that buys, signs in, deletes, submits a form or navigates to another page.</p>
+  <button class="go" id="run">Run</button>
+  <div class="ex" id="examples"></div>
+ </div>
+</section>
+
+<section id="score" class="hidden">
+ <div class="card"><h2>This session</h2><p class="mut">Everything run since the page opened. Stops are counted as successes of the policy, not as failures.</p>
+  <div class="score" id="scorebox"></div></div>
+ <div class="card"><h3>History</h3><div id="history" class="small"></div></div>
+</section>
+
+<div id="out" class="hidden">
+ <div id="banner"></div>
+ <div class="card"><b>The ladder</b> <span class="small mut">&mdash; cheapest layer first, the tool stops at the first answer</span><div class="ladder" id="steps"></div></div>
+ <div class="card" id="detail">
+  <div class="tiles" id="tiles"></div>
+  <div class="receipt" id="receipt"></div>
+  <div id="whystop"></div>
+  <div id="doorsbox"></div>
+  <div id="facts"></div><ul id="evidence"></ul><div id="speed"></div><div id="termsbox"></div>
+  <div id="code"></div><div id="curl"></div><ul id="hints" class="small mut"></ul><ul id="warnings" class="warn"></ul>
+ </div>
+</div>
+<details class="advanced card"><summary><b>What do the layers mean?</b></summary><ul>
+<li><b>L0</b> robots.txt must allow the URL, otherwise nothing is downloaded. <b>refused</b>, <b>blocked</b> (a bot-protection page) and <b>login_wall</b> mean: stop.</li>
+<li><b>L1</b> the value is in the raw HTML: requests + BeautifulSoup. <b>L2</b> it is in JSON embedded in the page.</li>
+<li><b>L3</b> a hidden API returns it: call that API directly, no browser. <b>api_direct</b>: the URL you typed already is an API.</li>
+<li><b>L4</b> only a real browser can get it (last resort).</li>
+<li><b>Official door</b> after a stop: the site's own RSS/Atom feed (read if robots.txt allows) or an official API page (needs a key of yours).</li></ul></details>
+</main>
+<footer>Hidden API Finder &middot; course project &middot; runs only on your computer (127.0.0.1) &middot; the robots.txt gate applies to every address you type</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+function el(tag, text, cls, parent) { const e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+const LOCAL = "__SHOP__";
+
+/* ---------- vocabulary ---------- */
+const HEAD = {
+  L1: ["good", "✓", "Found in the raw HTML (Layer 1)"], L2: ["good", "✓", "Found in data embedded in the page (Layer 2)"],
+  L3: ["good", "✓", "Found: a hidden API feeds the page (Layer 3)"], L3_post: ["good", "✓", "Found: a hidden API, but it needs a POST (Layer 3)"],
+  L4: ["good", "✓", "Only a real browser can get it (Layer 4)"], api_direct: ["good", "✓", "This address is already an API"],
+  official_feed: ["door", "⇢", "Page closed to robots — but the publisher's own feed has it"],
+  refused: ["stop", "✋", "Stopped on purpose: robots.txt says no"], blocked: ["stop", "✋", "Stopped on purpose: a bot-protection wall"],
+  login_wall: ["stop", "✋", "Stopped on purpose: behind a login"], api_forbidden: ["stop", "✋", "Stopped on purpose: the hidden API is off limits"],
+  not_found: ["neutral", "?", "Not found anywhere the tool may look"], L3_L4: ["neutral", "?", "Not in the HTML — run it with the browser"],
+  error: ["neutral", "!", "The page could not be used"]
+};
+const WHY = {
+  refused: "robots.txt is the owner's public sign saying “no robots here”. The tool read it BEFORE touching the page and downloaded nothing from the forbidden path.",
+  blocked: "The site answered with a challenge page (a captcha, “prove you are human”). Solving it, disguising the tool or rotating proxies would defeat a protection the owner chose, so the tool stops. The wall was requested once and never retried.",
+  login_wall: "The value sits behind an account. The tool never logs in, never types a password, never reuses your cookies. Use the site's official API with your own key.",
+  api_forbidden: "The page is allowed, but the hidden API it uses is forbidden by robots.txt. The tool did not call it."
+};
+const STOPS = ["refused", "blocked", "login_wall", "api_forbidden"];
+const GOOD = ["L1", "L2", "L3", "L3_post", "L4", "api_direct", "official_feed"];
+const MARK = {found: "the answer", miss: "looked, not there", stop: "stopped", ok: "passed", skip: "not needed"};
+
+/* ---------- scenes of the guided tour ---------- */
+const SCENES = [
+ {kind: "local", title: "The easy case: the value is in the HTML", url: LOCAL + "/p/static", needle: "1499", opts: {},
+  why: "Most pages stop at the cheapest layer.", say: ["One request, no browser: requests + BeautifulSoup.", "You get a ready-to-run script with a CSS selector verified against the page."]},
+ {kind: "local", title: "Hidden inside the page: embedded JSON", url: LOCAL + "/p/embedded", needle: "1499", opts: {},
+  why: "The visible page has no price, but a script block carries it.", say: ["Layer 2 reads JSON-LD / script data already in the HTML.", "Still one request, still no browser."]},
+ {kind: "local", title: "A hidden API feeds the page", url: LOCAL + "/p/hidden", needle: "1499", opts: {browser: 1},
+  why: "JavaScript calls an API and draws the price. The browser is used once, to watch.", say: ["The tool reads the browser's network log, finds the API, and replays it WITHOUT a browser.", "It also finds the minimal headers the API needs, and checks that API's own robots.txt."]},
+ {kind: "local", title: "Behind a click — a safe click only", url: LOCAL + "/p/click", needle: "1499", opts: {clicks: "#buy\n#show"},
+  why: "We name two buttons. One is “Buy”.", say: ["The Buy button is REFUSED: the tool never clicks anything that buys, signs in, deletes or submits.", "The read-only “Show price” button is clicked and the API behind it is found."]},
+ {kind: "local", title: "The owner says no: robots.txt", url: LOCAL + "/private/page", needle: "1499", opts: {},
+  why: "This path is disallowed in the shop's robots.txt.", say: ["Nothing was downloaded from the page: the gate is Layer 0.", "A stop is a correct result, not an error."]},
+ {kind: "local", title: "A bot wall — and the official door", url: LOCAL + "/p/blocked", needle: "1499", opts: {doors: 1},
+  why: "The page answers with a protection wall. The tool does not fight it.", say: ["The wall is requested once, recognised, and left alone.", "Then the tool looks for the door the shop opens for programs: its own RSS feed. The value is there."]},
+ {kind: "real", title: "REAL: the New York Times (captcha wall)", url: "https://www.nytimes.com/", needle: "Trump", opts: {doors: 1},
+  why: "nytimes.com answers robots with a captcha page. Change the needle in the Lab to any word from today's front page.",
+  say: ["The captcha page is recognised: the tool does NOT solve it and does not retry.", "The Times publishes an RSS feed for programs and robots.txt allows it: the tool reads it politely and finds the headline.", "You also get the official API page (a free key of your own) and a script for the feed."]},
+ {kind: "stop", title: "REAL: Google search", url: "https://www.google.com/search?q=web+scraping", needle: "web scraping", opts: {doors: 1},
+  why: "Google's robots.txt forbids /search for robots.", say: ["Refused at Layer 0: no search page is downloaded.", "The door offered is Google's official Programmable Search API: it needs a key of your own, and the tool never registers or uses one."]},
+ {kind: "local", title: "Terms of use that forbid robots", url: LOCAL + "/p/withterms", needle: "1499", opts: {terms: 1},
+  why: "robots.txt allows the page, but the terms of use say otherwise.", say: ["The tool finds the terms page, reads it (robots.txt permitting) and quotes the sentences about automated access.", "An amber warning says: do not reuse the data without permission. It is not legal advice; a person decides."]},
+ {kind: "real", title: "REAL: a page that welcomes polite robots", url: "http://books.toscrape.com/", needle: "£51.77", opts: {},
+  why: "A practice site built for scraping.", say: ["Layer 1 again, on a real website: 2 requests in total."]}
+];
+let scene = 0, done = new Set(), lastRun = null;
+
+/* ---------- state ---------- */
+const score = {runs: 0, found: 0, stopped: 0, doors: 0, requests: 0}; const history = [];
+
+/* ---------- tabs ---------- */
+function tab(name) {
+  for (const t of ["tour", "lab", "score"]) { $("#" + t).classList.toggle("hidden", t !== name); $("#t-" + t).classList.toggle("on", t === name); }
+  if (name === "score") drawScore();
+}
+$("#t-tour").onclick = () => tab("tour"); $("#t-lab").onclick = () => tab("lab"); $("#t-score").onclick = () => tab("score");
+$("#present").onclick = () => { document.body.classList.toggle("present"); $("#present").textContent = document.body.classList.contains("present") ? "Normal mode" : "Presentation mode"; };
+
+/* ---------- tour ---------- */
+function drawScene() {
+  const s = SCENES[scene];
+  const badge = $("#sbadge"); badge.textContent = ""; el("span", s.kind === "local" ? "safe local demo" : s.kind === "real" ? "real website" : "real website · must stop", "badge " + (s.kind === "local" ? "b-local" : s.kind === "real" ? "b-real" : "b-stop"), badge);
+  el("span", `scene ${scene + 1} of ${SCENES.length}`, "small mut", badge);
+  $("#stitle").textContent = s.title; $("#swhy").textContent = s.why;
+  $("#sinput").textContent = `Address: ${s.url.replace(LOCAL, "(local shop)")}   ·   Needle: ${s.needle}   ·   Options: ${describe(s.opts)}`;
+  $("#prev").disabled = scene === 0; $("#next").disabled = scene === SCENES.length - 1;
+  const dots = $("#dots"); dots.textContent = "";
+  SCENES.forEach((_, i) => { const d = el("button", "", "dot" + (i === scene ? " on" : done.has(i) ? " done" : ""), dots); d.title = SCENES[i].title; d.onclick = () => { scene = i; drawScene(); }; });
+}
+function describe(o) { const p = []; if (o.browser) p.push("browser"); if (o.clicks) p.push("clicks " + o.clicks.split("\n").join(", ")); if (o.key) p.push("field name"); if (o.terms) p.push("terms"); if (o.doors) p.push("official doors"); return p.join(", ") || "none"; }
+$("#prev").onclick = () => { if (scene > 0) { scene--; drawScene(); } };
+$("#next").onclick = () => { if (scene < SCENES.length - 1) { scene++; drawScene(); } };
+$("#runscene").onclick = async () => {
+  const s = SCENES[scene];
+  await run({url: s.url, needle: s.needle, browser: !!s.opts.browser, clicks: s.opts.clicks || "", key: !!s.opts.key, terms: !!s.opts.terms, doors: !!s.opts.doors, show: false}, s);
+  done.add(scene); drawScene();
+};
+document.addEventListener("keydown", e => {
+  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName) || $("#tour").classList.contains("hidden")) return;
+  if (e.key === "ArrowRight") $("#next").click(); else if (e.key === "ArrowLeft") $("#prev").click(); else if (e.key.toLowerCase() === "r") $("#runscene").click();
+});
+
+/* ---------- lab ---------- */
+const EXAMPLES = [
+ ["Local demo shop (safe: nothing real is touched)", [
+  ["L1: price in the HTML", LOCAL + "/p/static", "1499", {}],
+  ["L2: price in embedded JSON", LOCAL + "/p/embedded", "1499", {}],
+  ["L3: hidden API", LOCAL + "/p/hidden", "1499", {browser: 1}],
+  ["L4: browser really needed", LOCAL + "/p/browseronly", "1499", {browser: 1}],
+  ["Forbidden by robots.txt", LOCAL + "/private/page", "1499", {}],
+  ["Behind a click (safe click)", LOCAL + "/p/click", "1499", {clicks: "#show"}],
+  ["Buy button is refused", LOCAL + "/p/click", "1499", {clicks: "#buy\n#show"}],
+  ["Price in cents (24.90 = 2490)", LOCAL + "/p/cents", "24.90", {}],
+  ["Price split by tags", LOCAL + "/p/split", "24.90", {}],
+  ["Field name, not a value", LOCAL + "/api/keys", "tag_name", {key: 1}],
+  ["Bot-protection page + official feed", LOCAL + "/p/blocked", "1499", {doors: 1}],
+  ["Login wall", LOCAL + "/go-login", "1499", {}],
+  ["Terms of use that forbid robots", LOCAL + "/p/withterms", "1499", {terms: 1}],
+  ["Terms in French", LOCAL + "/p/withterms-fr", "1499", {terms: 1}]]],
+ ["Real sites that allow polite access", [
+  ["Book price (static HTML)", "http://books.toscrape.com/", "£51.77", {}],
+  ["Quotes in a script variable", "http://quotes.toscrape.com/js/", "process of our thinking", {}],
+  ["Infinite scroll = hidden API", "http://quotes.toscrape.com/scroll", "process of our thinking", {browser: 1}],
+  ["Needs a click on a year", "https://www.scrapethissite.com/pages/ajax-javascript/", "Spotlight", {clicks: ".year-link"}],
+  ["A JSON API field name", "https://api.github.com/repos/psf/requests/releases/latest", "tag_name", {key: 1}],
+  ["BBC + quotes from its terms", "https://www.bbc.com/news", "BBC News", {terms: 1}],
+  ["Wikipedia (its terms page is off limits to robots)", "https://en.wikipedia.org/wiki/Python_(programming_language)", "Guido van Rossum", {terms: 1}],
+  ["A JSON API value", "https://pokeapi.co/api/v2/pokemon/ditto", "limber", {}]]],
+ ["Real sites where the tool must STOP (then it looks for the official door)", [
+  ["NYTimes: captcha wall → official RSS feed", "https://www.nytimes.com/", "Trump", {doors: 1}],
+  ["Google search (robots.txt) → official API page", "https://www.google.com/search?q=web+scraping", "web scraping", {doors: 1}],
+  ["lobste.rs (robots.txt; its feed is off limits too)", "https://lobste.rs/", "Lobsters", {doors: 1}],
+  ["Cloudflare test page", "https://www.scrapingcourse.com/cloudflare-challenge", "Cloudflare", {}]]]
+];
+function fill(url, needle, o) {
+  $("#url").value = url; $("#needle").value = needle; $("#browser").checked = !!o.browser; $("#doors").checked = !!o.doors;
+  $("#key").checked = !!o.key; $("#terms").checked = !!o.terms; $("#clicks").value = o.clicks || ""; $("#show").checked = false;
+}
+(function () {
+  const box = $("#examples"); el("div", "Examples (click one, then Run):", "small mut", box);
+  EXAMPLES.forEach(([title, items]) => { el("h4", title, "", box); items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); }); });
+})();
+$("#run").onclick = () => run({url: $("#url").value, needle: $("#needle").value, browser: $("#browser").checked, show: $("#show").checked, match: $("#key").checked ? "key" : "value", terms: $("#terms").checked, doors: $("#doors").checked, clicks: $("#clicks").value}, null);
+
+/* ---------- run + draw ---------- */
+async function run(payload, sceneInfo) {
+  const buttons = [$("#run"), $("#runscene")]; const old = buttons.map(b => b.textContent);
+  buttons.forEach(b => { b.disabled = true; b.textContent = ""; el("span", "", "spin", b); b.append("Working…"); });
+  $("#out").classList.add("hidden");
+  const started = performance.now(); let data;
+  try {
+    const res = await fetch("/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...payload, match: payload.match || (payload.key ? "key" : "value")})});
+    data = await res.json();
+  } catch (e) { data = {error: "Could not reach the local server: " + e}; }
+  const seconds = (performance.now() - started) / 1000;
+  buttons.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; });
+  show(data, seconds, sceneInfo, payload);
+}
+function sect(parent, title) { const d = el("div", "", "", parent); el("h3", title, "", d); return d; }
+function codeBlock(parent, title, text) {
+  const head = el("div", "", "codehead", parent); el("b", title, "", head);
+  const b = el("button", "Copy", "", head); b.type = "button"; b.onclick = () => { navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1500); };
+  el("pre", text, "code", parent);
+}
+function show(d, seconds, sceneInfo, payload) {
+  $("#out").classList.remove("hidden");
+  const banner = $("#banner"); banner.textContent = "";
+  if (d.error) {
+    const b = el("div", "", "banner stop", banner); el("div", "!", "ic", b); const t = el("div", "", "", b); el("p", "Could not run", "t", t); el("div", d.error, "", t);
+    ["steps", "tiles", "receipt", "whystop", "doorsbox", "facts", "evidence", "speed", "termsbox", "code", "curl", "hints", "warnings"].forEach(i => $("#" + i).textContent = ""); return;
+  }
+  const [cls, icon, title] = HEAD[d.layer] || ["neutral", "?", d.layer];
+  const b = el("div", "", "banner " + cls, banner); el("div", icon, "ic", b); const t = el("div", "", "", b);
+  el("p", title, "t", t); el("div", d.recommendation, "", t);
+  score.runs++; score.requests += d.requests_used || 0;
+  if (d.layer === "official_feed") score.doors++; else if (GOOD.includes(d.layer)) score.found++;
+  if (STOPS.includes(d.layer) || d.stopped_by) score.stopped++;
+  history.unshift({title: sceneInfo ? sceneInfo.title : "Lab", url: d.url, layer: d.layer, requests: d.requests_used, seconds});
+  // ladder, revealed step by step
+  const steps = $("#steps"); steps.textContent = "";
+  (d.ladder || []).forEach((s, i) => {
+    const e = el("div", "", "st " + s.state + (s.id === "Door" && s.state === "found" ? " door" : ""), steps);
+    el("div", s.id, "n", e); el("div", s.label, "l", e); el("div", MARK[s.state] || s.state, "s", e);
+    setTimeout(() => e.classList.add("in"), 140 + i * 230);
+  });
+  // tiles
+  const tiles = $("#tiles"); tiles.textContent = "";
+  const tile = (v, l) => { const x = el("div", "", "tile", tiles); el("b", v, "", x); el("span", l, "", x); };
+  tile(String(d.requests_used ?? "-"), "HTTP requests used"); tile(seconds.toFixed(1) + " s", "wall-clock time");
+  tile(d.speedup ? "×" + Math.round(d.speedup) : "—", "faster than the browser"); tile("0", "walls bypassed");
+  // compliance receipt
+  const rc = $("#receipt"); rc.textContent = "";
+  ["robots.txt read first", "honest User-Agent", "no login, no cookies", "no captcha solved", "no POST sent", (d.requests_used || 0) + " requests, paused between each"].forEach(x => el("span", "✓ " + x, "chip", rc));
+  // why it stopped
+  const wb = $("#whystop"); wb.textContent = "";
+  const why = WHY[d.layer] || (d.stopped_by ? WHY[d.stopped_by] : "");
+  if (why) { const w = el("div", "", "why", wb); const bb = el("b", "Why the tool stopped on the page itself: ", "", w); w.append(why); }
+  // official doors
+  const db = $("#doorsbox"); db.textContent = "";
+  if (d.doors && d.doors.length) {
+    const s = sect(db, "Official doors: what the site publishes for programs");
+    d.doors.forEach(o => {
+      const x = el("div", "", "doorbox" + (o.status === "found" ? " found" : ""), s);
+      el("span", o.status.replace("_", " "), "tag " + o.status, x); el("b", o.kind.toUpperCase() + " ", "", x); x.append(o.label || ""); el("br", "", "", x); el("code", o.url, "", x);
+      if (o.note) el("div", o.note, "small mut", x);
+      (o.sample || []).slice(0, 3).forEach(h => el("div", "• " + h, "small", x));
+    });
+  }
+  // facts
+  const f = $("#facts"); f.textContent = "";
+  if (d.endpoint && d.layer !== "official_feed") { f.append("Hidden API: "); el("b", d.method + " " + d.endpoint, "", f); }
+  if (d.endpoint && d.layer === "L3") el("div", "Headers needed besides the User-Agent: " + (Object.keys(d.headers || {}).join(", ") || "none"), "small mut", f);
+  if (d.selector) { f.append("CSS selector: "); el("code", d.selector, "", f); }
+  if (d.json_path) { f.append("JSON path: "); el("code", d.json_path, "", f); }
+  const ev = $("#evidence"); ev.textContent = ""; (d.evidence || []).forEach(x => el("li", x, "", ev));
+  const sp = $("#speed"); sp.textContent = "";
+  if (d.speedup) sp.append(`Browser: ${d.browser_seconds.toFixed(2)} s · direct call: ${d.replay_seconds.toFixed(2)} s (about ${Math.round(d.speedup)}× faster)`);
+  // terms
+  const tb = $("#termsbox"); tb.textContent = "";
+  if (d.terms_verdict) {
+    const label = {prohibits: "The terms appear to FORBID automated collection", mentions: "The terms mention automated access", silent: "Nothing about automated access found", unread: "Terms page not read", no_link: "No terms link found"}[d.terms_verdict] || d.terms_verdict;
+    const s = sect(tb, "Terms of use: " + label); (d.terms || []).forEach(q => el("div", "“" + q + "”", "terms" + (d.terms_verdict === "prohibits" ? "" : " amber"), s));
+    el("div", "This is not legal advice: a person must read the terms.", "small mut", s);
+  }
+  const code = $("#code"); code.textContent = ""; if (d.python_code) codeBlock(code, d.layer === "official_feed" ? "Ready-to-run Python for the official feed" : "Ready-to-run Python", d.python_code);
+  const cu = $("#curl"); cu.textContent = ""; if (d.curl) codeBlock(cu, "The same call with curl", d.curl);
+  const h = $("#hints"); h.textContent = "";
+  (d.alternatives || []).forEach(x => el("li", "Also available: " + x, "", h)); if ((d.params || []).length) el("li", "Paging parameters in this API: " + d.params.join(", "), "", h);
+  const w = $("#warnings"); w.textContent = ""; (d.warnings || []).forEach(x => el("li", x, "", w));
+  $("#out").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+/* ---------- scoreboard ---------- */
+function drawScore() {
+  const b = $("#scorebox"); b.textContent = "";
+  [[score.runs, "runs"], [score.found, "answers found"], [score.doors, "found via an official door"], [score.stopped, "stopped on purpose"], [score.requests, "HTTP requests in total"]]
+    .forEach(([v, l]) => { const x = el("div", "", "tile", b); el("b", String(v), "", x); el("span", l, "", x); });
+  const h = $("#history"); h.textContent = "";
+  if (!history.length) el("div", "Nothing run yet.", "mut", h);
+  history.slice(0, 30).forEach(x => { const r = el("div", "", "", h); el("b", (HEAD[x.layer] || [0, 0, x.layer])[2], "", r); r.append(` — ${x.title} · ${x.requests} requests · ${x.seconds.toFixed(1)} s`); });
+}
+fetch("/version").then(r => r.json()).then(v => $("#ver").textContent = "v" + v.version).catch(() => {});
+drawScene();
+</script></body></html>

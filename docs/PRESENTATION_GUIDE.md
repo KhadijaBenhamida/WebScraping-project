@@ -204,6 +204,32 @@ afterwards, so read "115/115" as "no unexplained difference", not as a blind exa
 Demo order (3 minutes): local shop button "Needs a click" (without, then with click), "Cents trap", "Login wall",
 "Terms (prohibits)"; then one real site: scrapethissite ajax-javascript with `.year-link`.
 
+## 5e. Version 0.4: "the site said no" is not the end
+
+Question you may get: *"NYTimes shows a captcha. Why doesn't your tool just get through?"*
+
+Answer: a captcha is the owner saying "not robots here". Getting through (solving it, disguising the tool, proxies) would
+defeat a protection on purpose, and the course rules forbid it. So the tool stops, and then does the intelligent legal thing:
+it looks for the door the publisher opens for programs. The New York Times publishes an RSS feed and its robots.txt allows
+it. The tool reads that feed, finds the headline, and prints a script. lobste.rs shows the other side: its feed is forbidden
+too, so the tool refuses it as well.
+
+**Demo flow (10 minutes, interface "Guided tour", press Run on each scene, arrow keys to move):**
+
+| Scene | What to say |
+|---|---|
+| 1-3 | The ladder: HTML, then embedded JSON, then a hidden API (browser used only to watch, then replaced by a direct call) |
+| 4 | Safe clicks: Buy is refused, "Show price" is clicked |
+| 5 | robots.txt says no: nothing downloaded; a stop is a correct result |
+| 6 | A local bot wall: wall left alone, the shop's own feed has the value (`official_feed`) |
+| 7 | The real New York Times: same story with a real captcha and a real feed |
+| 8 | Google: refused; the official API needs a key of your own, the tool never registers |
+| 9 | Terms of use that forbid robots: amber warning, not legal advice |
+| 10 | A real page that welcomes polite robots |
+
+Finish on the **Scoreboard** tab: runs, answers, stops, requests. After each run the *compliance receipt* shows the six rules
+that held (robots.txt first, honest User-Agent, no login, no captcha solved, no POST, paused requests).
+
 ## 6. Honest limits (say them yourself)
 
 - Real-site evidence is small: two practice sites plus my own local shop. The 8-page benchmark is made of my own pages.
@@ -212,6 +238,8 @@ Demo order (3 minutes): local shop button "Needs a click" (without, then with cl
 - Prices stored in cents (2490 for 24.90) are found automatically, but only as a flagged guess (WHOLE CENTS warning).
 - A needle can match something unrelated (for example "1499" in an order number): the tool reports how many matches.
 - Terms of use: `--check-terms` quotes the relevant sentences, but a human decides. It is not legal advice.
+- Official doors only help when the publisher offers one: a feed lists recent items only, an API needs a key of your own, and
+  many publishers license feeds for personal, non-commercial use (the tool warns). Unknown sites: only 3 guessed feed addresses.
 - Clicks are limited to the (max 3) read-only elements the user names. Logins are never done: `login_wall` is reported.
 - Browsers: tested locally with Edge; CI runs the real-browser tests with Chrome and Edge. Firefox is not supported.
 

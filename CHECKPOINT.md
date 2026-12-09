@@ -109,3 +109,9 @@ Safe user-named clicks (`--click`), login walls detected and never crossed, key 
 cents found with a warning, terms of use read and quoted on request (`--check-terms`), real-browser CI on Chrome and
 Edge, and a live campaign that separates practice sandboxes from real production sites. Details in
 [CHANGELOG.md](CHANGELOG.md) and [docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md) section 5d.
+
+## Update: version 0.4 (doors and presentation interface)
+
+After a stop the tool looks for the publisher's official feed or API page (`--doors`), e.g. the New York Times RSS feed
+behind its captcha wall, and the interface became a guided tour plus lab plus scoreboard. See [CHANGELOG.md](CHANGELOG.md)
+and [docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md) section 5e.

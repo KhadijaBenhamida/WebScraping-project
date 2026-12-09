@@ -8,11 +8,11 @@ Every useful verdict also carries a ready-to-run Python script (and a curl line 
 """
 import json
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 import requests
 
-from . import blocks, config, fetch, hints, l3_network, l4_replay, legal, snippet, terms
+from . import blocks, config, doors as official, fetch, hints, l3_network, l4_replay, legal, snippet, terms
 from .l1_html import search_html
 from .l1_html import L1Result
 from .l2_embedded import _short, find_in_json, search_embedded
@@ -37,6 +37,8 @@ RECOMMENDATION = {
                    "or ask the owner for an export."),
     "blocked": ("The site answered with a bot-protection page. Stop here: the tool never solves or bypasses these. "
                 "Look for an official API, a data export, or ask the owner for permission."),
+    "official_feed": ("The page itself is closed to robots and was left alone. But the publisher's OWN feed, which it "
+                      "publishes for programs and robots.txt allows, contains your value. Use the feed, not the page."),
     "L3_L4": ("Not in the raw HTML nor in embedded data: it arrives later through JavaScript. Run again with "
               "--browser to look for a hidden API (L3) or confirm a browser is needed (L4)."),
 }
@@ -46,7 +48,7 @@ RECOMMENDATION = {
 class Verdict:
     url: str
     needle: str
-    layer: str                      # refused | error | blocked | login_wall | L1 | L2 | api_direct | L3 | L3_post | L4 | api_forbidden | not_found | L3_L4
+    layer: str                      # official_feed | refused | error | blocked | login_wall | L1 | L2 | api_direct | L3 | L3_post | L4 | api_forbidden | not_found | L3_L4
     recommendation: str
     evidence: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -68,6 +70,8 @@ class Verdict:
     terms_url: str | None = None                    # the terms-of-use page the tool read (check_terms=True)
     terms_verdict: str = ""                         # prohibits | mentions | silent | unread | no_link
     terms: list[str] = field(default_factory=list)  # the sentences about automated access, quoted
+    doors: list[dict] = field(default_factory=list)  # official feeds / APIs offered by the site after a stop
+    stopped_by: str = ""                             # official_feed: why the page itself was not used (refused|blocked)
 
 
 def make_session() -> requests.Session:
@@ -168,18 +172,22 @@ def _browser_layers(verdict_base: dict, url, needle, session, sleep, used, captu
 
 def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_browser: bool = False,
            capture_fn=None, replay_fn=None, match: str = "value", clicks: list[str] | None = None,
-           check_terms: bool = False) -> Verdict:
+           check_terms: bool = False, find_doors: bool = False) -> Verdict:
     """Run the layers on `url`. Raises ValueError if the needle is too risky (empty, too short).
 
     match="value" (default): the needle is a value you see. match="key": it is a FIELD NAME in JSON ("tag_name").
     clicks: CSS selectors of read-only elements to click first (tabs, "show more"); risky ones are refused.
     check_terms: also find and read the site's terms of use (one more request, only if robots.txt allows it) and quote
     what they say about automated access.
+    find_doors: if the site stops us (robots.txt or a bot wall), look for the doors it publishes for programs on
+    purpose (RSS/Atom feed, official API pages) and read the feeds that robots.txt allows. The wall itself is never touched.
     """
     session = session or make_session()
     ctx: dict = {}
     verdict = _run(url, needle_text, session, sleep, use_browser, capture_fn, replay_fn, match, clicks,
                    check_terms, ctx)
+    if find_doors and verdict.layer in ("blocked", "refused"):
+        _open_doors(verdict, needle_text, session, sleep)
     report = ctx.get("terms")
     if report is not None:
         verdict.terms_url, verdict.terms_verdict, verdict.terms = report.url or None, report.verdict, report.sentences
@@ -190,6 +198,31 @@ def triage(url: str, needle_text: str, session=None, sleep=time.sleep, use_brows
             verdict.warnings.insert(0, "THE TERMS OF USE APPEAR TO FORBID AUTOMATED COLLECTION (see the quoted "
                                        "sentences). Do not reuse this data without the owner's permission.")
     return verdict
+
+
+def _open_doors(verdict: Verdict, needle_text: str, session, sleep) -> None:
+    """After a stop, look for the official feed / API of the site. Never retries the page that said no."""
+    try:
+        sitemaps = legal.check(verdict.url, session, sleep=sleep).sitemaps       # cached: no new request
+        result = official.look(verdict.url, Needle(needle_text), session, sleep, sitemaps)
+    except Exception as error:                                   # this extra must never break the verdict
+        verdict.warnings.append(f"Official doors could not be checked ({type(error).__name__}).")
+        return
+    verdict.doors = [asdict(d) for d in result.doors]
+    verdict.requests_used += result.requests_used
+    best = result.best
+    if best is None:
+        return
+    verdict.stopped_by = verdict.layer
+    verdict.warnings.insert(0, f"The page itself stays off limits ({'robots.txt' if verdict.stopped_by == 'refused' else 'bot wall'}): "
+                               f"the value comes from the publisher's own feed, not from the page.")
+    verdict.warnings.append("Many publishers license their feeds for personal, non-commercial reading: read the feed's "
+                            "own terms before reusing the content.")
+    verdict.layer = "official_feed"
+    verdict.recommendation = RECOMMENDATION["official_feed"]
+    verdict.endpoint = best.url
+    verdict.evidence = [f"Feed: {best.url} ({best.note})", *best.evidence]
+    verdict.python_code = official.feed_script(best.url, needle_text)
 
 
 def _read_terms(html: str, page_url: str, session, sleep, ctx: dict) -> None:

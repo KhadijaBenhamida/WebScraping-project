@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 - when a site says no, use the door it opens on purpose
+
+- **Official doors** (`--doors`, a checkbox in the interface). After a stop (robots.txt or a bot wall) the tool does NOT
+  touch the wall again. It looks for what the publisher offers to programs: its own RSS/Atom feed (a small table of
+  known publishers plus conventional addresses), official API pages (listed as "needs a key of yours": the tool never
+  registers, never uses a key it was not given) and the sitemaps from robots.txt. Every feed gets its own robots.txt
+  check, at most 3 feeds are read, with the usual pause. If the value is in the feed the verdict is `official_feed`
+  with a ready-to-run script. Real example: nytimes.com answers robots with a captcha page; its RSS feed is allowed and
+  contains the headline. lobste.rs: its feed is forbidden by robots.txt too, so the tool refuses it as well.
+- **New interface** (`demo/page.html`): a guided tour of ten scenes for a presentation (arrow keys, one button per scene), a
+  lab with every option and example, a scoreboard, a six-step animated ladder, a compliance receipt after every run
+  (robots.txt first, honest User-Agent, no login, no captcha solved, no POST), an explanation of WHY the tool stopped
+  and copy buttons on the code.
+- Clearer message for HTTP 202 (some sites answer it to unknown robots while a bot check runs).
+
 ## 0.3.0 - the old limits, solved the legal way
 
 Each former limit now has a conservative, tested answer (and an honest remaining boundary).

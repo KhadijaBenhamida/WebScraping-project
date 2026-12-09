@@ -289,3 +289,63 @@ def test_split_value_over_the_real_shop(base):
     verdict = triage(base + "/p/split", "24.90", sleep=NO_WAIT)
     assert verdict.layer == "L1" and verdict.selector == "p.price"
     assert triage(base + "/p/split", "1499", sleep=NO_WAIT).layer == "L3_L4"      # the table trap
+
+
+# ---------------- official doors: after a stop, the site's own feed ----------------
+def test_bot_wall_then_official_feed(base):
+    verdict = triage(base + "/p/blocked", "1499", sleep=NO_WAIT, find_doors=True)
+    assert verdict.layer == "official_feed" and verdict.stopped_by == "blocked"
+    assert verdict.endpoint.endswith("/rss.xml")
+    assert any("1,499" in line for line in verdict.evidence)
+    assert any("off limits" in w for w in verdict.warnings)
+
+
+def test_robots_refusal_then_official_feed(base):
+    verdict = triage(base + "/private/page", "1499", sleep=NO_WAIT, find_doors=True)
+    assert verdict.layer == "official_feed" and verdict.stopped_by == "refused"
+
+
+def test_doors_are_off_by_default(base):
+    verdict = triage(base + "/p/blocked", "1499", sleep=NO_WAIT)
+    assert verdict.layer == "blocked" and verdict.doors == []
+
+
+def test_feed_without_the_value_keeps_the_stop(base):
+    verdict = triage(base + "/p/blocked", "zebra stripes", sleep=NO_WAIT, find_doors=True)
+    assert verdict.layer == "blocked"
+    feed = next(d for d in verdict.doors if d["kind"] == "feed")
+    assert feed["status"] == "looked" and feed["sample"]
+
+
+def test_the_wall_page_is_requested_only_once(base):
+    shop.Handler.seen.clear()
+    triage(base + "/p/blocked", "1499", sleep=NO_WAIT, find_doors=True)
+    assert shop.Handler.seen.count("/p/blocked") == 1
+
+
+def test_generated_feed_script_runs(base):
+    verdict = triage(base + "/p/blocked", "1499", sleep=NO_WAIT, find_doors=True)
+    code = verdict.python_code.replace("https://", "https://")        # script targets the local feed
+    import io, contextlib
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(compile(code, "feed_script", "exec"), {})
+    assert "Oversized Polo is back" in out.getvalue()
+
+
+def test_known_publishers_and_api_doors_need_a_key():
+    from finder import doors
+    kinds = {kind for kind, _, _ in doors.known_for("https://www.nytimes.com/")}
+    assert kinds == {"feed", "api"}
+    assert doors.known_for("https://example.org/") == []
+    result = doors.look("https://www.google.com/search?q=x", Needle("web scraping"), None, NO_WAIT)
+    assert result.best is None and all(d.status == "needs_key" for d in result.doors)
+
+
+def test_parse_feed_rss_atom_and_garbage():
+    from finder import doors
+    rss = "<?xml version='1.0'?><rss><channel><item><title>A</title><link>u</link><description>d</description></item></channel></rss>"
+    atom = "<?xml version='1.0'?><feed><entry><title>B</title><link href='http://x/y'/><summary>s</summary></entry></feed>"
+    assert doors.parse_feed(rss)[0]["title"] == "A"
+    assert doors.parse_feed(atom)[0]["link"] == "http://x/y"
+    assert doors.parse_feed("<html><body>hello</body></html>") == []

@@ -64,3 +64,16 @@ By kind: 4 practice sandboxes and test APIs, 51 real production sites or APIs (o
 | 177 | https://www.economie.gouv.fr/ | Ministère | ? | L1 | ? | ok | 2 | 6 | CSS selector: div.fr-header__body-row > div.fr-header__brand.fr-enlarge-link > div.fr-header__service > a > p. |
 | 178 | https://www.thesouledstore.com/ | Souled Store | ? | L1 | ? | ok | 2 | 7 | CSS selector: title |
 | 179 | https://www.ikea.com/fr/fr/ | IKEA | ? | L1 | ? | ok | 2 | 8 | CSS selector: title |
+
+## Round 5 (version 0.4): official doors after a stop
+
+Run with `--doors`. A stop on the page stays a stop; the tool then looks for the feed or API the publisher offers.
+
+| # | URL | needle | expected | got | ok | code | req | s | detail |
+|---|---|---|---|---|---|---|---|---|---|
+| 180 | https://www.nytimes.com/ | Trump | official_feed|blocked | official_feed | yes | ok | 4 | 8 | title: Trump Insists Putin Wants Peace. Europe Isn’t  -> https://www.nytimes.com/2026/12/09/world/europe/europ |
+| 181 | https://www.google.com/search?q=web+scraping | web scraping | refused | refused | yes | - | 1 | 0 | Stopped: disallowed by robots.txt. |
+| 182 | https://lobste.rs/ | Lobsters | refused|official_feed | refused | yes | - | 2 | 1 | Stopped: disallowed by robots.txt. |
+| 183 | https://www.lemonde.fr/ | Monde | L1|official_feed|blocked | L1 | yes | ok | 2 | 6 | CSS selector: title |
+| 184 | https://www.bbc.com/news | BBC | L1|official_feed | L1 | yes | ok | 2 | 5 | CSS selector: head > title |
+
