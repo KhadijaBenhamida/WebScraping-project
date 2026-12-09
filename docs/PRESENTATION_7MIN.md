@@ -47,4 +47,4 @@ docker compose up --build
 ```
 
 Open http://127.0.0.1:8900. The CLI works inside the image too: `docker run --rm apifinder apifinder URL --needle VALUE`.
-Not tested on the author's machine (no Docker installed there); the CI job `docker` builds the image and runs the tool inside it.
+Verified in CI: the `docker` job builds the image, serves the interface and finds a hidden API with the container Chromium (no Docker on the author machine, so not run locally).
