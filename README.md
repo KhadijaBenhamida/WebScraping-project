@@ -120,6 +120,7 @@ pip install -e ".[dev]"
 python -m pytest                      # offline, fast
 $env:RUN_BROWSER_TESTS = "1"; python -m pytest    # also drives a real browser against the local shop
 python -m demo.ui                     # visual page at http://127.0.0.1:8900
+docker compose up --build             # the same in a container, http://127.0.0.1:8900
 python -m benchmark.live_test         # the live campaign on real sites (be polite: read the file first)
 ```
 

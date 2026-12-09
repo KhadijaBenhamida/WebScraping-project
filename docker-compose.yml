@@ -1,0 +1,9 @@
+# docker compose up --build     then open http://127.0.0.1:8900
+# Published on 127.0.0.1 only: the interface is not reachable from other machines.
+services:
+  finder:
+    build: .
+    ports:
+      - "127.0.0.1:8900:8900"
+    shm_size: "512m"          # Chromium needs more than the default 64 MB of shared memory
+    restart: "no"

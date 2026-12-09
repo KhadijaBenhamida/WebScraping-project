@@ -48,3 +48,25 @@ jobs:
         env:
           RUN_BROWSER_TESTS: "1"
           APIFINDER_BROWSER: ${{ matrix.browser }}
+
+  docker:
+    # The container builds, starts, serves the interface, and the tool runs inside it (including its Chromium).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t apifinder .
+      - run: docker run -d --name f -p 127.0.0.1:8900:8900 --shm-size=512m apifinder
+      - run: |
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8900/version && break; sleep 1; done
+          curl -fs http://127.0.0.1:8900/ | grep -q "Hidden API"
+      - name: CLI inside the container, local demo shop, hidden API with the container browser
+        run: |
+          docker exec f python -c "
+          import json, urllib.request
+          from demo import shop
+          srv, base = shop.start(0)
+          from finder.triage import triage
+          v = triage(base + '/p/hidden', '1499', use_browser=True)
+          print(v.layer, v.requests_used)
+          assert v.layer == 'L3', v.layer
+          "

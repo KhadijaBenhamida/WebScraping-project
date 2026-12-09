@@ -135,7 +135,7 @@ def start(port: int = 8900):
         def handle_error(self, request, client_address):
             pass
 
-    server = QuietServer(("127.0.0.1", port), Handler)
+    server = QuietServer((os.environ.get("UI_BIND", "127.0.0.1"), port), Handler)   # UI_BIND=0.0.0.0 only inside Docker
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}"
 
@@ -155,5 +155,6 @@ if __name__ == "__main__":
     print(f"Demo shop on {SHOP_URL}")
     server, url = _first_free(start, 8900)
     print(f"Hidden API Finder on {url}   (Ctrl+C to stop)", flush=True)
-    webbrowser.open(url)
+    if not os.environ.get("UI_NO_BROWSER"):
+        webbrowser.open(url)
     threading.Event().wait()

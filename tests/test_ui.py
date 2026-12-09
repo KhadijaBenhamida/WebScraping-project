@@ -62,7 +62,7 @@ def test_bad_inputs_are_refused_without_any_network(base):
 def test_every_option_is_in_the_page_and_every_example_has_an_expected_shape(base):
     with urllib.request.urlopen(base + "/") as response:
         page = response.read().decode("utf-8")
-    for control in ('id="clicks"', 'id="key"', 'id="terms"', 'id="browser"', "Read-only clicks first"):
+    for control in ('id="clicks"', 'id="key"', 'id="terms"', 'id="browser"', "Click a button first"):
         assert control in page
     assert page.count("LOCAL +") >= 12                                 # the local demo examples
 
