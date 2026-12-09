@@ -2,7 +2,7 @@
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    UI_BIND=0.0.0.0 UI_NO_BROWSER=1
+    UI_BIND=0.0.0.0 UI_NO_BROWSER=1 APIFINDER_NO_SANDBOX=1
 
 # Chromium + its driver (layers 3 and 4 need a real browser, the rest does not)
 RUN apt-get update \

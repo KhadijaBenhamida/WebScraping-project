@@ -192,7 +192,8 @@ def make_driver(browser: str = "auto", headless: bool = True):
     options.add_argument("--blink-settings=imagesEnabled=false")    # a browser is heavy: no images
     options.add_argument("--disable-gpu")
     options.add_argument("--disable-dev-shm-usage")                 # small /dev/shm in containers and CI
-    if hasattr(os, "geteuid") and os.geteuid() == 0:               # Chrome refuses to start as root without this
+    if (hasattr(os, "geteuid") and os.geteuid() == 0) or os.environ.get("APIFINDER_NO_SANDBOX"):
+        # Chrome refuses to start as root without this; in Docker the container itself is the sandbox (set in the Dockerfile)
         options.add_argument("--no-sandbox")
     options.page_load_strategy = "eager"                            # we wait for the value ourselves: do not wait for ads
     for key in ("goog:loggingPrefs", "ms:loggingPrefs"):
