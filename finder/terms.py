@@ -17,7 +17,7 @@ _LINK_WORDS = ("terms of use", "terms of service", "terms and conditions", "term
                "conditions d'utilisation", "conditions d’utilisation")
 _LINK_HREF = re.compile(r"(terms|tos|conditions|cgu|cgv|legal|mentions-legales|user-agreement|acceptable-use)", re.I)
 _TOPIC = re.compile(
-    r"(scrap(?:e|er|ers|ing)|crawl|spider|robots?|bots?|data[- ]mining|harvest|"
+    r"(scrap(?:e|er|ers|ing)\b|crawl|spider|\brobots?\b|\bbots?\b|data[- ]mining|harvest|"
     r"automated\s+(?:means|access|tool|collection|data|process|system|software|quer|retriev|extract|scrap|device)|"
     r"automatic(?:ally)?\s+(?:access|collect|extract|retriev|download)|data extraction|"
     r"extract(?:ing|ion)?\s+(?:of\s+)?(?:data|content|information)|machine[- ]readable|"

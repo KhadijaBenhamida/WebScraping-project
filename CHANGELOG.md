@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 - fix, Docker, walkthrough
+
+- **Fix:** the terms reader (`finder/terms.py`) had five invisible backspace characters where the regex word boundary `` was meant, so a sentence whose only keyword was scrape, robot or bot was missed. Fixed, with a regression test.
+- Calmer interface, `Dockerfile` and `docker-compose.yml` (checked by a CI job), a 7-minute deck, and a line-by-line code walkthrough in `docs/CODE_WALKTHROUGH.md` and `docs/walkthrough/`.
+
 ## 0.4.0 - when a site says no, use the door it opens on purpose
 
 - **Official doors** (`--doors`, a checkbox in the interface). After a stop (robots.txt or a bot wall) the tool does NOT

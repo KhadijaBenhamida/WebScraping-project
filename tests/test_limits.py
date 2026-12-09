@@ -349,3 +349,12 @@ def test_parse_feed_rss_atom_and_garbage():
     assert doors.parse_feed(rss)[0]["title"] == "A"
     assert doors.parse_feed(atom)[0]["link"] == "http://x/y"
     assert doors.parse_feed("<html><body>hello</body></html>") == []
+
+
+def test_terms_words_match_as_whole_words_even_when_they_are_the_only_keyword():
+    """Regression: the word boundaries (\b) were once backspace characters, so 'scrape' or 'bots' alone never matched."""
+    for sentence in ("You may not scrape or copy any content from the Service.",
+                     "Bots are not allowed to access this website at all.",
+                     "You may not use any robot to access the site."):
+        assert terms.analyze_terms(sentence).verdict == "prohibits", sentence
+    assert terms.analyze_terms("Our robotic arm product is shipped worldwide every day.").verdict != "prohibits"
