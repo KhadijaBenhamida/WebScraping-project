@@ -1,0 +1,1119 @@
+1
+00:00:00,000 --> 00:00:00,459
+Hello.
+
+2
+00:00:00,459 --> 00:00:05,054
+This video explains the Hidden API Finder project from zero.
+
+3
+00:00:05,054 --> 00:00:09,112
+You do not need to know web scraping before watching.
+
+4
+00:00:09,112 --> 00:00:22,513
+We will see the problem it solves, the idea behind it, the code of
+every essential part, the tests, Docker, and finally the questions
+your professor may ask, with the answers.
+
+5
+00:00:22,513 --> 00:00:29,865
+Pause the video whenever you want, and open the file shown on screen
+in VS Code to follow along.
+
+6
+00:00:30,865 --> 00:00:38,069
+Web scraping means writing a program that reads web pages and takes
+data out of them.
+
+7
+00:00:38,069 --> 00:00:47,391
+Imagine you want one value, for example the price 1499 on a product
+page, and you want to follow it every day.
+
+8
+00:00:47,391 --> 00:00:51,290
+Before writing any code, two questions matter.
+
+9
+00:00:51,290 --> 00:00:55,189
+First: where does this value really come from?
+
+10
+00:00:55,189 --> 00:00:58,324
+It is not always in the page you see.
+
+11
+00:00:58,324 --> 00:01:01,037
+Second: am I allowed to take it?
+
+12
+00:01:01,037 --> 00:01:04,681
+Most scraping projects skip both questions.
+
+13
+00:01:04,681 --> 00:01:10,783
+This tool answers both, automatically, and then writes the code for
+you.
+
+14
+00:01:11,783 --> 00:01:15,785
+A value on a web page can live in four places.
+
+15
+00:01:15,785 --> 00:01:20,397
+One: directly in the HTML, the text the server sends.
+
+16
+00:01:20,397 --> 00:01:26,400
+Two: inside a block of JSON data, hidden in a script tag of the page.
+
+17
+00:01:26,400 --> 00:01:31,533
+JSON is just a text format for data, with names and values.
+
+18
+00:01:31,533 --> 00:01:33,534
+Three: in a hidden API.
+
+19
+00:01:33,534 --> 00:01:42,235
+The page loads first, then its JavaScript asks another address for the
+data, and fills in the price.
+
+20
+00:01:42,235 --> 00:01:45,802
+Four: only a real browser can produce it.
+
+21
+00:01:45,802 --> 00:01:52,937
+Each place needs a different technique, and they go from very cheap to
+very heavy.
+
+22
+00:01:53,937 --> 00:01:56,283
+So the tool climbs a ladder.
+
+23
+00:01:56,283 --> 00:02:03,910
+Step zero: read robots dot T X T, the file where the site owner says
+what robots may visit.
+
+24
+00:02:03,910 --> 00:02:08,771
+If the answer is no, the tool stops and downloads nothing.
+
+25
+00:02:08,771 --> 00:02:11,034
+Step one: look in the HTML.
+
+26
+00:02:11,034 --> 00:02:14,638
+Step two: look in the JSON inside the page.
+
+27
+00:02:14,638 --> 00:02:24,780
+Step three: open a browser once, watch the network, find the hidden
+API, then call that API directly without the browser.
+
+28
+00:02:24,780 --> 00:02:28,132
+Step four: the browser is really needed.
+
+29
+00:02:28,132 --> 00:02:36,262
+The tool stops at the first step that works, because every step costs
+more than the previous one.
+
+30
+00:02:36,262 --> 00:02:43,135
+And if the site says no, it looks for the official door: the site's
+own news feed.
+
+31
+00:02:44,135 --> 00:02:51,418
+The project has six rules, and each one is written in the code, not
+only promised.
+
+32
+00:02:51,418 --> 00:02:55,504
+One: robots dot T X T is read before any page.
+
+33
+00:02:55,504 --> 00:03:03,498
+Two: the tool says who it is, with an honest user agent that contains
+the project address.
+
+34
+00:03:03,498 --> 00:03:07,850
+Three: it never logs in and never copies cookies.
+
+35
+00:03:07,850 --> 00:03:10,070
+Four: a captcha means no.
+
+36
+00:03:10,070 --> 00:03:12,646
+It is detected, never solved.
+
+37
+00:03:12,646 --> 00:03:14,423
+Five: it only reads.
+
+38
+00:03:14,423 --> 00:03:20,107
+It sends GET requests, never POST, and only clicks safe buttons.
+
+39
+00:03:20,107 --> 00:03:27,035
+Six: it waits between requests and has a budget, so it never floods a
+website.
+
+40
+00:03:27,035 --> 00:03:32,897
+Remember these six rules: they are the heart of your presentation.
+
+41
+00:03:33,897 --> 00:03:36,437
+Here is the map of the project.
+
+42
+00:03:36,437 --> 00:03:51,839
+The finder folder is the tool itself, with one file per job: settings,
+the legal gate, downloading, the needle, one file per layer, the
+triage that runs everything, and the official doors.
+
+43
+00:03:51,839 --> 00:04:02,981
+The demo folder contains a small fake shop that runs on your own
+computer, so we can test without harming anyone, and the web
+interface.
+
+44
+00:04:02,981 --> 00:04:06,340
+The tests folder has 230 automated tests.
+
+45
+00:04:06,340 --> 00:04:11,092
+The benchmark folder has a campaign on 184 real addresses.
+
+46
+00:04:11,092 --> 00:04:15,270
+And the Dockerfile packs everything in a container.
+
+47
+00:04:16,270 --> 00:04:21,377
+Let us read the code, starting with config dot py, the settings.
+
+48
+00:04:21,377 --> 00:04:24,649
+Timeout is how long we wait for a server.
+
+49
+00:04:24,649 --> 00:04:29,516
+Delay seconds is the pause between two requests: two seconds.
+
+50
+00:04:29,516 --> 00:04:37,656
+Min delay is a floor: the configure function raises an error if
+someone asks for less than one second.
+
+51
+00:04:37,656 --> 00:04:39,172
+Look at user agent.
+
+52
+00:04:39,172 --> 00:04:45,396
+Every request carries this name, which contains the project address on
+GitHub.
+
+53
+00:04:45,396 --> 00:04:50,742
+A website owner who sees our robot in the logs can find who we are.
+
+54
+00:04:50,742 --> 00:04:53,934
+We never pretend to be a normal browser.
+
+55
+00:04:54,934 --> 00:05:01,143
+Before the code of the legal gate, let us see what robots dot T X T
+looks like.
+
+56
+00:05:01,143 --> 00:05:05,387
+It is a public text file at the root of every website.
+
+57
+00:05:05,387 --> 00:05:13,796
+It says, for each kind of robot, which paths are forbidden with
+Disallow, and which are allowed with Allow.
+
+58
+00:05:13,796 --> 00:05:15,604
+A star means any robot.
+
+59
+00:05:15,604 --> 00:05:19,612
+Here, the search page is forbidden for every robot.
+
+60
+00:05:19,612 --> 00:05:25,349
+When two rules match an address, the standard says the longest rule
+wins.
+
+61
+00:05:25,349 --> 00:05:33,758
+This file is not a law by itself, but respecting it is the first sign
+of good faith, and courts look at it.
+
+62
+00:05:34,758 --> 00:05:38,258
+This is the function that applies those rules.
+
+63
+00:05:38,258 --> 00:05:48,378
+The helper underscore matches turns a pattern such as slash search
+star into a regular expression, a small pattern-matching language.
+
+64
+00:05:48,378 --> 00:05:53,933
+Then is allowed takes the path of the address, and loops over every
+rule.
+
+65
+00:05:53,933 --> 00:06:00,477
+If a rule matches, and it is longer than the best one so far, it
+becomes the decision.
+
+66
+00:06:00,477 --> 00:06:02,074
+In a tie, Allow wins.
+
+67
+00:06:02,074 --> 00:06:05,346
+If nothing matches, the address is allowed.
+
+68
+00:06:05,346 --> 00:06:09,912
+These few lines decide whether the tool may continue at all.
+
+69
+00:06:10,912 --> 00:06:15,170
+The check function is called before every page.
+
+70
+00:06:15,170 --> 00:06:20,426
+If the address is not a normal web address, it is refused.
+
+71
+00:06:20,426 --> 00:06:23,144
+It downloads robots dot T X T.
+
+72
+00:06:23,144 --> 00:06:30,030
+If the file does not exist, error 404, there are no rules, so it is
+allowed.
+
+73
+00:06:30,030 --> 00:06:38,184
+But if the server answers anything strange, like 403 or 500, the tool
+refuses, to be safe.
+
+74
+00:06:38,184 --> 00:06:43,258
+That is an important design choice: when in doubt, stop.
+
+75
+00:06:43,258 --> 00:06:52,500
+The answer is remembered for one hour, so many pages of the same site
+read robots dot T X T only once.
+
+76
+00:06:53,500 --> 00:06:55,722
+Fetch page downloads a page.
+
+77
+00:06:55,722 --> 00:07:03,737
+A detail that matters: when a site redirects to another address, the
+tool does not follow it blindly.
+
+78
+00:07:03,737 --> 00:07:11,355
+It checks the new address with robots dot T X T again, because the new
+address can be forbidden.
+
+79
+00:07:11,355 --> 00:07:13,894
+If it is refused, we stop there.
+
+80
+00:07:13,894 --> 00:07:16,592
+Otherwise we pause, then continue.
+
+81
+00:07:16,592 --> 00:07:29,130
+And the helper above makes one polite retry only, if the server is
+temporarily overloaded, and respects the Retry-After header that tells
+us how long to wait.
+
+82
+00:07:30,130 --> 00:07:37,972
+The value we search for is called the needle, as in a needle in a
+haystack.
+
+83
+00:07:37,972 --> 00:07:44,560
+The Needle class turns what you type into a regular expression.
+
+84
+00:07:44,560 --> 00:07:56,480
+If you type 1499, it also matches 1,499, 1 499 point 00, or rupees
+1499, because sites write numbers in many ways.
+
+85
+00:07:56,480 --> 00:08:04,950
+But it must not match 14 point 99 or 14999, or we would point to the
+wrong place.
+
+86
+00:08:04,950 --> 00:08:14,570
+A number with fewer than three digits is refused, because 19 appears
+by accident everywhere.
+
+87
+00:08:14,570 --> 00:08:25,340
+For a price with decimals, it also remembers the value in cents,
+because some APIs store 24.90 as 2490.
+
+88
+00:08:26,340 --> 00:08:27,206
+Layer one.
+
+89
+00:08:27,206 --> 00:08:33,095
+BeautifulSoup is a Python library that reads HTML as a tree of tags.
+
+90
+00:08:33,095 --> 00:08:44,872
+Search HTML tries three things in order: the visible text, then text
+split by small tags like a bold price, then the attributes of tags.
+
+91
+00:08:44,872 --> 00:08:56,908
+When it finds the needle, it builds a CSS selector, a short address of
+that tag inside the page, so your script can find it again tomorrow.
+
+92
+00:08:56,908 --> 00:09:01,325
+This is the cheapest case: one request, no browser.
+
+93
+00:09:01,325 --> 00:09:03,750
+Most simple sites stop here.
+
+94
+00:09:04,750 --> 00:09:10,304
+Here is the same thing in the interface, scene one of the guided tour.
+
+95
+00:09:10,304 --> 00:09:13,716
+The result is green: found in the raw HTML.
+
+96
+00:09:13,716 --> 00:09:21,492
+Below, the ladder shows where the tool stopped, and the counters show
+how many requests were used.
+
+97
+00:09:21,492 --> 00:09:28,316
+Lower down, it gives the evidence, the CSS selector, and a ready-to-
+run Python script.
+
+98
+00:09:29,316 --> 00:09:30,128
+Layer two.
+
+99
+00:09:30,128 --> 00:09:37,766
+Many modern sites send their data as JSON inside a script tag, then
+JavaScript draws the page.
+
+100
+00:09:37,766 --> 00:09:43,698
+The value is already in what we downloaded, just not in the visible
+text.
+
+101
+00:09:43,698 --> 00:09:47,680
+Extract blobs finds those blocks and parses them.
+
+102
+00:09:47,680 --> 00:10:05,394
+Then find in JSON walks the whole structure, like exploring folders:
+for a dictionary it visits every key, for a list every item, and when
+a value matches the needle, it records the path, for example product
+dot price.
+
+103
+00:10:05,394 --> 00:10:08,319
+Still one request, still no browser.
+
+104
+00:10:09,319 --> 00:10:12,568
+Layer three is the most interesting one.
+
+105
+00:10:12,568 --> 00:10:17,846
+Sometimes the value is in neither the HTML nor the embedded JSON.
+
+106
+00:10:17,846 --> 00:10:22,151
+The page loads, then asks a hidden API for the price.
+
+107
+00:10:22,151 --> 00:10:29,784
+To see that, the tool opens a real browser with Selenium, invisible,
+which is called headless.
+
+108
+00:10:29,784 --> 00:10:35,550
+The browser keeps a performance log: the list of every network
+request.
+
+109
+00:10:35,550 --> 00:10:43,184
+This function reads that log and keeps only the calls made by
+JavaScript, called XHR or Fetch.
+
+110
+00:10:43,184 --> 00:10:45,296
+Those are the hidden APIs.
+
+111
+00:10:45,296 --> 00:10:54,798
+Then each answer is read, and the calls are ranked: the one containing
+the needle first, GET before POST, JSON first.
+
+112
+00:10:55,798 --> 00:10:58,043
+Capture is the browser part.
+
+113
+00:10:58,043 --> 00:10:59,887
+It loads the page once.
+
+114
+00:10:59,887 --> 00:11:08,868
+Then it waits, checking the visible text four times a second, until
+the needle appears, at most fifteen seconds.
+
+115
+00:11:08,868 --> 00:11:15,603
+If not, it scrolls once to the bottom, because some lists load only
+when you scroll.
+
+116
+00:11:15,603 --> 00:11:21,617
+If the rendered page is a bot wall, it records that and the tool will
+stop.
+
+117
+00:11:21,617 --> 00:11:25,627
+Then it reads the network log and ranks the calls.
+
+118
+00:11:25,627 --> 00:11:30,037
+And in all cases, the finally block closes the browser.
+
+119
+00:11:31,037 --> 00:11:32,831
+Scene three shows it.
+
+120
+00:11:32,831 --> 00:11:35,308
+The price is not in the HTML.
+
+121
+00:11:35,308 --> 00:11:45,560
+The browser opened once, the tool found the hidden API, then called it
+again with a simple request, without any browser.
+
+122
+00:11:45,560 --> 00:11:49,149
+The counters show it is many times faster.
+
+123
+00:11:49,149 --> 00:11:52,993
+The generated script calls that API directly.
+
+124
+00:11:53,993 --> 00:11:59,526
+Some values appear only after a click, like a Show price button.
+
+125
+00:11:59,526 --> 00:12:08,777
+The tool can click, but only what you name, at most three times, and
+only if click refusal returns nothing.
+
+126
+00:12:08,777 --> 00:12:13,273
+Look at the checks: an invisible element is refused.
+
+127
+00:12:13,273 --> 00:12:20,363
+A form field or a submit button is refused: the tool never fills or
+submits forms.
+
+128
+00:12:20,363 --> 00:12:27,279
+A link to another page is refused, because that page needs its own
+robots check.
+
+129
+00:12:27,279 --> 00:12:38,259
+And any button whose text contains a risky word, buy, pay, delete,
+login, subscribe, and many more, also in French, is refused.
+
+130
+00:12:38,259 --> 00:12:40,161
+When in doubt, refuse.
+
+131
+00:12:41,161 --> 00:12:42,053
+Scene four.
+
+132
+00:12:42,053 --> 00:12:45,295
+The tool was asked to click two buttons.
+
+133
+00:12:45,295 --> 00:12:49,105
+Show price was clicked, and the value appeared.
+
+134
+00:12:49,105 --> 00:12:52,510
+Buy was refused, and the warning says why.
+
+135
+00:12:52,510 --> 00:13:03,453
+This is exactly the behaviour a professor wants to see: the tool can
+interact with a page, but it cannot do anything with consequences.
+
+136
+00:13:04,453 --> 00:13:12,119
+Once the hidden API is found, replay calls it again with the requests
+library, without a browser.
+
+137
+00:13:12,119 --> 00:13:17,020
+Look at attempt: before every call, the cookie jar is cleared.
+
+138
+00:13:17,020 --> 00:13:22,473
+A replay must never carry a session, so we never use someone's login.
+
+139
+00:13:22,473 --> 00:13:29,112
+Only GET is replayed, never POST, because a POST can change something
+on the server.
+
+140
+00:13:29,112 --> 00:13:31,562
+First try with no extra header.
+
+141
+00:13:31,562 --> 00:13:39,940
+If that fails, try with the browser's headers, but cookies, tokens and
+browser internals are never copied.
+
+142
+00:13:39,940 --> 00:13:45,946
+Then headers are removed one by one, to keep only the minimum really
+needed.
+
+143
+00:13:46,946 --> 00:13:54,804
+Some sites protect themselves with a challenge page: Cloudflare, a
+captcha, prove you are human.
+
+144
+00:13:54,804 --> 00:14:03,725
+Detect block recognises those pages, from a special header, the status
+code, and known words in a small page.
+
+145
+00:14:03,725 --> 00:14:05,280
+Why does it matter?
+
+146
+00:14:05,280 --> 00:14:14,610
+Without it, the tool would say the value is not in the page, open a
+browser, and push you to fight the protection.
+
+147
+00:14:14,610 --> 00:14:20,094
+With it, the honest answer is: this site does not want robots here.
+
+148
+00:14:20,094 --> 00:14:25,496
+The tool stops, it asked the wall only once, and it never retries.
+
+149
+00:14:26,496 --> 00:14:28,962
+Now the brain: triage dot py.
+
+150
+00:14:28,962 --> 00:14:32,960
+The run function is the ladder written as code.
+
+151
+00:14:32,960 --> 00:14:34,746
+It builds the needle.
+
+152
+00:14:34,746 --> 00:14:42,571
+It calls the legal check, and if robots says no, it returns the
+verdict refused immediately.
+
+153
+00:14:42,571 --> 00:14:45,548
+It pauses, then downloads the page.
+
+154
+00:14:45,548 --> 00:14:49,205
+A redirect to a forbidden address: refused.
+
+155
+00:14:49,205 --> 00:14:52,693
+A redirect to a sign-in page: login wall.
+
+156
+00:14:52,693 --> 00:15:02,049
+Notice that every exit returns a Verdict object with the reason, the
+evidence and the number of requests used.
+
+157
+00:15:02,049 --> 00:15:04,005
+Nothing fails silently.
+
+158
+00:15:05,005 --> 00:15:07,384
+Then the layers, in order.
+
+159
+00:15:07,384 --> 00:15:14,063
+Layer one, search HTML: if found, return L1 with a selector and a
+script.
+
+160
+00:15:14,063 --> 00:15:18,729
+Else layer two, search embedded, also trying cents.
+
+161
+00:15:18,729 --> 00:15:20,559
+If found, return L2.
+
+162
+00:15:20,559 --> 00:15:25,317
+If the page is a sign-in form, stop with login wall.
+
+163
+00:15:25,317 --> 00:15:35,747
+If you did not allow the browser, the verdict is L3 or L4: the value
+needs JavaScript, run again with the browser.
+
+164
+00:15:35,747 --> 00:15:38,858
+Otherwise, the browser layers run.
+
+165
+00:15:38,858 --> 00:15:45,994
+You can see the cheapest-first principle directly in the order of
+these lines.
+
+166
+00:15:46,994 --> 00:15:50,757
+In the browser layers, two more safety checks.
+
+167
+00:15:50,757 --> 00:15:58,038
+The hidden API may live on another host or another path, so it gets
+its own robots check.
+
+168
+00:15:58,038 --> 00:16:04,419
+If it is forbidden, the verdict is API forbidden, and the API is never
+called.
+
+169
+00:16:04,419 --> 00:16:09,082
+If the call is a POST, it is shown to you but never sent.
+
+170
+00:16:09,082 --> 00:16:10,963
+Only a GET is replayed.
+
+171
+00:16:10,963 --> 00:16:17,590
+When the replay works, the verdict is L3, with the speed compared to
+the browser.
+
+172
+00:16:18,590 --> 00:16:22,108
+Version zero point four added official doors.
+
+173
+00:16:22,108 --> 00:16:35,402
+When a site stops us, with robots or a captcha, many publishers still
+offer a door for programs: an RSS feed, a list of their latest
+articles made to be read by software.
+
+174
+00:16:35,402 --> 00:16:38,139
+Look does not touch the wall again.
+
+175
+00:16:38,139 --> 00:16:43,222
+It uses a table of known publishers, or the usual feed addresses.
+
+176
+00:16:43,222 --> 00:16:52,997
+Each feed is checked with its own robots dot T X T, at most three
+feeds are read, and it stops as soon as the value is found.
+
+177
+00:16:52,997 --> 00:16:58,236
+Official API pages are only listed, because they need your own key.
+
+178
+00:16:58,236 --> 00:17:03,163
+The tool never registers and never uses a key it was not given.
+
+179
+00:17:04,163 --> 00:17:07,452
+This is a real run on the New York Times.
+
+180
+00:17:07,452 --> 00:17:11,464
+The website answers our robot with a captcha page.
+
+181
+00:17:11,464 --> 00:17:17,080
+A normal scraper would try to beat it, with proxies or a fake browser.
+
+182
+00:17:17,080 --> 00:17:18,364
+This tool stops.
+
+183
+00:17:18,364 --> 00:17:30,158
+Then it opens the door the Times publishes on purpose, its RSS feed,
+which its robots file allows, and finds the headline there, in a few
+requests.
+
+184
+00:17:30,158 --> 00:17:35,212
+The warning reminds you that the feed has its own terms of use.
+
+185
+00:17:36,212 --> 00:17:37,728
+And Google search.
+
+186
+00:17:37,728 --> 00:17:42,864
+Google's robots file forbids the search page for every robot.
+
+187
+00:17:42,864 --> 00:17:49,010
+So the tool downloads nothing except robots dot T X T, and stops, in
+red.
+
+188
+00:17:49,010 --> 00:17:56,419
+The official door is listed: Google's programmable search API, which
+needs your own key.
+
+189
+00:17:56,419 --> 00:17:58,945
+A red result is not a failure.
+
+190
+00:17:58,945 --> 00:18:03,408
+It is the tool doing exactly what it was built to do.
+
+191
+00:18:04,408 --> 00:18:09,737
+The web interface is a small Python server in demo slash U I dot py.
+
+192
+00:18:09,737 --> 00:18:14,910
+It listens only on your own computer, 127 point 0 point 0 point 1.
+
+193
+00:18:14,910 --> 00:18:22,826
+The page sends a POST to slash run with the address and the needle,
+and receives the verdict as JSON.
+
+194
+00:18:22,826 --> 00:18:28,861
+Look at the security check: the Host and Origin headers must be our
+own page.
+
+195
+00:18:28,861 --> 00:18:36,072
+Without it, any website you visit could make your computer fetch
+addresses through our tool.
+
+196
+00:18:37,072 --> 00:18:39,741
+This is the page you show in class.
+
+197
+00:18:39,741 --> 00:18:46,527
+The guided tour has ten scenes: press the right arrow for the next
+scene and R to run it.
+
+198
+00:18:46,527 --> 00:18:53,770
+Try it yourself lets you type any address and value, with example
+buttons that fill everything.
+
+199
+00:18:53,770 --> 00:18:56,438
+The scoreboard counts what you ran.
+
+200
+00:18:56,438 --> 00:18:59,488
+Presentation mode makes the text bigger.
+
+201
+00:19:00,488 --> 00:19:02,420
+How do we know it works?
+
+202
+00:19:02,420 --> 00:19:06,204
+There are 230 automated tests, run with pytest.
+
+203
+00:19:06,204 --> 00:19:10,229
+Most use the local shop, so they need no internet.
+
+204
+00:19:10,229 --> 00:19:20,694
+On every push to GitHub, continuous integration runs them on Linux and
+Windows, with Chrome and Edge, and builds the Docker image.
+
+205
+00:19:20,694 --> 00:19:32,930
+Then a live campaign tested 184 real addresses, from sites made for
+practice to big production sites, and the results are saved in the
+benchmark folder.
+
+206
+00:19:32,930 --> 00:19:41,221
+And while writing the code walkthrough, a bug in the terms reader was
+found and fixed, with a new test.
+
+207
+00:19:42,221 --> 00:19:43,582
+Finally Docker.
+
+208
+00:19:43,582 --> 00:19:51,022
+A container is a small isolated computer described by a text file, the
+Dockerfile.
+
+209
+00:19:51,022 --> 00:20:01,185
+Ours starts from Python 3.12, installs Chromium and its driver for
+layer three, copies the tool and installs it.
+
+210
+00:20:01,185 --> 00:20:07,264
+It creates a normal user, because a browser should not run as root.
+
+211
+00:20:07,264 --> 00:20:16,519
+Inside the container, Chromium runs with its own sandbox disabled,
+since the container is the sandbox.
+
+212
+00:20:16,519 --> 00:20:22,689
+To run everything: docker compose up, then open 127.0.0.1 port 8900.
+
+213
+00:20:23,689 --> 00:20:28,679
+If the professor asks how you worked, tell the story in steps.
+
+214
+00:20:28,679 --> 00:20:35,600
+First the skeleton, then the legal gate, because permission comes
+before any download.
+
+215
+00:20:35,600 --> 00:20:46,304
+Then the needle and the two cheap layers, then the triage and the
+command line, with tests and continuous integration from the start.
+
+216
+00:20:46,304 --> 00:20:51,857
+Then the hard part, layer three with the network log, and the replay.
+
+217
+00:20:51,857 --> 00:20:54,915
+Then the local shop and the interface.
+
+218
+00:20:54,915 --> 00:20:57,330
+Then audits and real websites.
+
+219
+00:20:57,330 --> 00:21:04,412
+Then the old limits solved the legal way: bot walls, safe clicks,
+terms, official doors.
+
+220
+00:21:04,412 --> 00:21:08,677
+And last, the interface, Docker and the presentation.
+
+221
+00:21:09,677 --> 00:21:13,327
+Now the questions your professor may ask.
+
+222
+00:21:13,327 --> 00:21:14,395
+Is it legal?
+
+223
+00:21:14,395 --> 00:21:27,124
+Answer: the tool only reads public pages that robots dot T X T allows,
+never logs in, never bypasses a protection, and sends very few
+requests.
+
+224
+00:21:27,124 --> 00:21:31,129
+It also quotes the terms of use when you ask.
+
+225
+00:21:31,129 --> 00:21:35,135
+A human still decides how the data is reused.
+
+226
+00:21:35,135 --> 00:21:37,805
+Robots dot T X T is not a law?
+
+227
+00:21:37,805 --> 00:21:44,837
+Correct, but it is the owner's public wish, and respecting it shows
+good faith.
+
+228
+00:21:44,837 --> 00:21:46,083
+Personal data?
+
+229
+00:21:46,083 --> 00:21:51,691
+The tool takes one value per page, no accounts and no profiles.
+
+230
+00:21:52,691 --> 00:21:54,347
+Technical questions.
+
+231
+00:21:54,347 --> 00:21:56,666
+Why not always use Selenium?
+
+232
+00:21:56,666 --> 00:22:03,374
+Because a browser is slow and heavy: we use it only when the cheaper
+layers fail.
+
+233
+00:22:03,374 --> 00:22:05,942
+How do you find the hidden API?
+
+234
+00:22:05,942 --> 00:22:12,236
+With the performance log of Chrome DevTools, which lists every network
+call.
+
+235
+00:22:12,236 --> 00:22:14,720
+Why remove headers one by one?
+
+236
+00:22:14,720 --> 00:22:20,352
+To find the minimum the API needs, and never send cookies or tokens.
+
+237
+00:22:20,352 --> 00:22:22,422
+What if the site changes?
+
+238
+00:22:22,422 --> 00:22:29,710
+Run the tool again: the evidence shows which layer broke, and it
+generates a new script.
+
+239
+00:22:30,710 --> 00:22:32,319
+Project questions.
+
+240
+00:22:32,319 --> 00:22:34,823
+Which website do you scrape?
+
+241
+00:22:34,823 --> 00:22:44,568
+The tool is a triage, so it is not tied to one site: it was tested on
+184 real addresses and on a local shop.
+
+242
+00:22:44,568 --> 00:22:45,462
+What data?
+
+243
+00:22:45,462 --> 00:22:50,648
+One value per page, plus the proof of where it comes from.
+
+244
+00:22:50,648 --> 00:22:51,453
+What for?
+
+245
+00:22:51,453 --> 00:23:00,304
+Price monitoring and competitor analytics: the generated script can
+run every day and fill a table.
+
+246
+00:23:00,304 --> 00:23:00,930
+Limits?
+
+247
+00:23:00,930 --> 00:23:11,838
+It finds one value per page, not whole datasets, and feed licences and
+terms are shown to a human, not judged by the tool.
+
+248
+00:23:12,838 --> 00:23:13,730
+To conclude.
+
+249
+00:23:13,730 --> 00:23:17,443
+This project is a scraper that knows when to stop.
+
+250
+00:23:17,443 --> 00:23:27,397
+It asks first, takes the cheapest legal route, keeps the evidence, and
+when the answer is no, it uses the door the site opened itself.
+
+251
+00:23:27,397 --> 00:23:38,093
+Now open the seven-minute presentation guide and the slides in the
+docs folder, run the guided tour once on your own network, and you are
+ready.
+
+252
+00:23:38,093 --> 00:23:40,544
+Good luck with your presentation.
+

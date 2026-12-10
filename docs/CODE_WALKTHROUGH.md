@@ -1,5 +1,7 @@
 # Code walkthrough: how the project was built, step by step
 
+> New to the project? Watch the 24-minute video first: [video/Hidden_API_Finder_explained.mp4](video/Hidden_API_Finder_explained.mp4) (subtitles in the .srt next to it), with its written version [EXPLAIN_FROM_ZERO.md](EXPLAIN_FROM_ZERO.md).
+
 Read this page first. It tells the story of the project in order (the 18 "Parts" you can see in `git log`),
 then sends you to the chapter that explains the code of each step line by line.
 
