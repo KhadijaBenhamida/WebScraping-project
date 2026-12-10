@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "api-finder"
-version = "0.4.0"
+version = "0.4.1"
 description = "Hidden API Finder: tells you the cheapest legal way to scrape a value from a web page, and hands you the code."
 readme = "README.md"
 license = { text = "MIT" }

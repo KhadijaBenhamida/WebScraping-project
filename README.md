@@ -124,8 +124,9 @@ docker compose up --build             # the same in a container, http://127.0.0.
 python -m benchmark.live_test         # the live campaign on real sites (be polite: read the file first)
 ```
 
-Documentation: [how to test real sites](docs/TESTING_REAL_WEBSITES.md), [presentation guide](docs/PRESENTATION_GUIDE.md),
-[checkpoint](CHECKPOINT.md), [changelog](CHANGELOG.md).
+Documentation: [explained from zero (video + text)](docs/EXPLAIN_FROM_ZERO.md), [code walkthrough](docs/CODE_WALKTHROUGH.md),
+[7-minute presentation](docs/PRESENTATION_7MIN.md), [how to test real sites](docs/TESTING_REAL_WEBSITES.md), [audits](docs/AUDITS.md),
+[changelog](CHANGELOG.md).
 
 ## Layout
 
