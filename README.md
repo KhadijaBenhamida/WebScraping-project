@@ -125,10 +125,6 @@ python -m benchmark.live_test         # the live campaign on real sites (be poli
 python -m benchmark.analyse           # what the campaign says: benchmark/analysis.md and analysis.svg (no request)
 ```
 
-Documentation: [explained from zero (video + text)](docs/EXPLAIN_FROM_ZERO.md), [code walkthrough](docs/CODE_WALKTHROUGH.md),
-[7-minute presentation](docs/PRESENTATION_7MIN.md), [how to test real sites](docs/TESTING_REAL_WEBSITES.md), [audits](docs/AUDITS.md),
-[changelog](CHANGELOG.md).
-
 ## Layout
 
 | File | Role |
