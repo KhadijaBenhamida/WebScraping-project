@@ -64,7 +64,8 @@ def test_every_option_is_in_the_page_and_every_example_has_an_expected_shape(bas
         page = response.read().decode("utf-8")
     for control in ('id="clicks"', 'id="key"', 'id="terms"', 'id="browser"', "Click a button first"):
         assert control in page
-    assert page.count("LOCAL +") >= 12                                 # the local demo examples
+    assert page.count("LOCAL +") >= 7                                  # the guided tour still runs on the local shop
+    assert "Real sites that allow polite access" in page and "Local demo shop (safe" not in page
 
 
 def test_options_are_passed_to_the_triage(monkeypatch):

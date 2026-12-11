@@ -258,21 +258,6 @@ document.addEventListener("keydown", e => {
 
 /* ---------- lab ---------- */
 const EXAMPLES = [
- ["Local demo shop (safe: nothing real is touched)", [
-  ["L1: price in the HTML", LOCAL + "/p/static", "1499", {}],
-  ["L2: price in embedded JSON", LOCAL + "/p/embedded", "1499", {}],
-  ["L3: hidden API", LOCAL + "/p/hidden", "1499", {browser: 1}],
-  ["L4: browser really needed", LOCAL + "/p/browseronly", "1499", {browser: 1}],
-  ["Forbidden by robots.txt", LOCAL + "/private/page", "1499", {}],
-  ["Behind a click (safe click)", LOCAL + "/p/click", "1499", {clicks: "#show"}],
-  ["Buy button is refused", LOCAL + "/p/click", "1499", {clicks: "#buy\n#show"}],
-  ["Price in cents (24.90 = 2490)", LOCAL + "/p/cents", "24.90", {}],
-  ["Price split by tags", LOCAL + "/p/split", "24.90", {}],
-  ["Field name, not a value", LOCAL + "/api/keys", "tag_name", {key: 1}],
-  ["Bot-protection page + official feed", LOCAL + "/p/blocked", "1499", {doors: 1}],
-  ["Login wall", LOCAL + "/go-login", "1499", {}],
-  ["Terms of use that forbid robots", LOCAL + "/p/withterms", "1499", {terms: 1}],
-  ["Terms in French", LOCAL + "/p/withterms-fr", "1499", {terms: 1}]]],
  ["Real sites that allow polite access", [
   ["Book price (static HTML)", "http://books.toscrape.com/", "£51.77", {}],
   ["Quotes in a script variable", "http://quotes.toscrape.com/js/", "process of our thinking", {}],
