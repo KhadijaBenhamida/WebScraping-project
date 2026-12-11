@@ -65,7 +65,7 @@ def test_every_option_is_in_the_page_and_every_example_has_an_expected_shape(bas
     for control in ('id="clicks"', 'id="key"', 'id="terms"', 'id="browser"', "Click a button first"):
         assert control in page
     assert page.count("LOCAL +") >= 1                                  # the local L4 test page is still offered
-    assert "Real sites that allow polite access" in page and "Local demo shop (safe" not in page
+    assert "For the presentation" in page and "Local demo shop (safe" not in page
 
 
 def test_options_are_passed_to_the_triage(monkeypatch):
@@ -199,5 +199,5 @@ def test_version_endpoint_says_whether_a_window_can_open(base):
 def test_the_page_offers_examples_that_tick_the_show_window_option(base):
     with urllib.request.urlopen(base + "/") as response:
         page = response.read().decode("utf-8")
-    assert "Watch the browser work" in page and page.count("show: 1") == 2
+    assert "For the presentation" in page and page.count("show: 1") == 1
     assert '$("#show").checked = !!o.show' in page                      # an example can now tick it

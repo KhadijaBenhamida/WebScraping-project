@@ -173,25 +173,15 @@ $("#present").onclick = () => { document.body.classList.toggle("present"); $("#p
 
 /* ---------- lab ---------- */
 const EXAMPLES = [
- ["Local test page (the one case no real site gives: only a browser can get the value)", [
-  ["L4: browser really needed", LOCAL + "/p/browseronly", "1499", {browser: 1}]]],
- ["Watch the browser work (a Chrome or Edge window opens for a few seconds)", [
-  ["L3: watch it find the hidden API", "http://quotes.toscrape.com/scroll", "process of our thinking", {browser: 1, show: 1}],
-  ["L4: watch it on the local test page", LOCAL + "/p/browseronly", "1499", {browser: 1, show: 1}]]],
- ["Real sites that allow polite access", [
-  ["Book price (static HTML)", "http://books.toscrape.com/", "£51.77", {}],
-  ["Quotes in a script variable", "http://quotes.toscrape.com/js/", "process of our thinking", {}],
-  ["Infinite scroll = hidden API", "http://quotes.toscrape.com/scroll", "process of our thinking", {browser: 1}],
-  ["Needs a click on a year", "https://www.scrapethissite.com/pages/ajax-javascript/", "Spotlight", {clicks: ".year-link"}],
-  ["A JSON API field name", "https://api.github.com/repos/psf/requests/releases/latest", "tag_name", {key: 1}],
-  ["BBC + quotes from its terms", "https://www.bbc.com/news", "BBC News", {terms: 1}],
-  ["Wikipedia (its terms page is off limits to robots)", "https://en.wikipedia.org/wiki/Python_(programming_language)", "Guido van Rossum", {terms: 1}],
-  ["A JSON API value", "https://pokeapi.co/api/v2/pokemon/ditto", "limber", {}]]],
- ["Real sites where the tool must STOP (then it looks for the official door)", [
-  ["NYTimes: captcha wall → official RSS feed", "https://www.nytimes.com/", "Trump", {doors: 1}],
-  ["Google search (robots.txt) → official API page", "https://www.google.com/search?q=web+scraping", "web scraping", {doors: 1}],
-  ["lobste.rs (robots.txt; its feed is off limits too)", "https://lobste.rs/", "Lobsters", {doors: 1}],
-  ["Cloudflare test page", "https://www.scrapingcourse.com/cloudflare-challenge", "Cloudflare", {}]]]
+ ["For the presentation (run them in this order)", [
+  ["1. L1: book price in the HTML", "http://books.toscrape.com/", "£51.77", {}],
+  ["2. L2: quotes in a script variable", "http://quotes.toscrape.com/js/", "process of our thinking", {}],
+  ["3. L3: hidden API (watch the browser)", "http://quotes.toscrape.com/scroll", "process of our thinking", {browser: 1, show: 1}],
+  ["4. Safe click on a year", "https://www.scrapethissite.com/pages/ajax-javascript/", "Spotlight", {clicks: ".year-link"}],
+  ["5. NYTimes: captcha wall → official RSS feed", "https://www.nytimes.com/", "Trump", {doors: 1}],
+  ["6. Google search: robots.txt says no", "https://www.google.com/search?q=web+scraping", "web scraping", {doors: 1}]]],
+ ["No internet? Offline backup on the local test page", [
+  ["L4: only a browser can get it", LOCAL + "/p/browseronly", "1499", {browser: 1}]]]
 ];
 function fill(url, needle, o) {
   $("#url").value = url; $("#needle").value = needle; $("#browser").checked = !!o.browser; $("#doors").checked = !!o.doors;
@@ -201,8 +191,8 @@ function fill(url, needle, o) {
 (function () {
   const box = $("#examples"); el("div", "Examples (click one, then Run):", "small mut", box);
   EXAMPLES.forEach(([title, items], index) => { el("h4", title, "", box); items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); });
-    if (title.startsWith("Watch the browser")) { const n = el("div", "", "small mut", box); n.id = "winnote"; n.textContent = "The window is hidden in a normal run; these two examples tick “Show the browser window” for you."; }
-    if (index === 0) { const a = el("a", "Open this test page in a new tab: " + LOCAL + "/p/browseronly", "small", box); a.href = LOCAL + "/p/browseronly"; a.target = "_blank"; a.rel = "noopener"; } });
+    if (title.startsWith("For the presentation")) { const n = el("div", "", "small mut", box); n.id = "winnote"; n.textContent = "Example 3 opens a browser window for a few seconds, so everyone sees it."; }
+    if (title.startsWith("No internet")) { const a = el("a", "Open this test page in a new tab: " + LOCAL + "/p/browseronly", "small", box); a.href = LOCAL + "/p/browseronly"; a.target = "_blank"; a.rel = "noopener"; } });
 })();
 $("#run").onclick = () => run({url: $("#url").value, needle: $("#needle").value, browser: $("#browser").checked, show: $("#show").checked, match: $("#key").checked ? "key" : "value", terms: $("#terms").checked, doors: $("#doors").checked, clicks: $("#clicks").value}, null);
 
