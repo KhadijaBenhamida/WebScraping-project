@@ -1121,7 +1121,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 ```
 
-`testpaths` says "look in `tests/`". `pythonpath = ["."]` puts the project folder on Python's path, so `from demo import shop` and `from finder import ...` work. Today pytest collects **244 tests**: 229 pass and 10 are skipped (the browser ones) in about 7 seconds.
+`testpaths` says "look in `tests/`". `pythonpath = ["."]` puts the project folder on Python's path, so `from demo import shop` and `from finder import ...` work. Today pytest collects **244 tests**: 234 pass and 10 are skipped (the browser ones) in about 7 seconds.
 
 | File | What it checks | How (no internet) |
 |---|---|---|
@@ -1231,7 +1231,7 @@ def test_options_are_passed_to_the_triage(monkeypatch):
 #### How to run and test it (PowerShell)
 
 ```powershell
-python -m pytest -q                                   # everything offline: 229 passed, 10 skipped
+python -m pytest -q                                   # everything offline: 234 passed, 10 skipped
 python -m pytest -q tests/test_ui.py                  # one file
 python -m pytest -q -k "origin or ladder"             # tests whose name contains these words
 python -m pytest -q -x                                # stop at the first failure
