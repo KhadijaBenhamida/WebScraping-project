@@ -5,5 +5,6 @@ services:
     build: .
     ports:
       - "127.0.0.1:8900:8900"
+      - "127.0.0.1:8800:8800"      # the demo shop, to open its test pages in a tab
     shm_size: "512m"          # Chromium needs more than the default 64 MB of shared memory
     restart: "no"

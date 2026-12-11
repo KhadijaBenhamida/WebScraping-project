@@ -160,7 +160,7 @@ def start(port: int = 0):
         def handle_error(self, request, client_address):     # browsers drop connections: not worth a traceback
             pass
 
-    server = QuietServer(("127.0.0.1", port), Handler)
+    server = QuietServer((os.environ.get("UI_BIND", "127.0.0.1"), port), Handler)    # Docker sets UI_BIND=0.0.0.0
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}"
 

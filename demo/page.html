@@ -258,6 +258,8 @@ document.addEventListener("keydown", e => {
 
 /* ---------- lab ---------- */
 const EXAMPLES = [
+ ["Local test page (the one case no real site gives: only a browser can get the value)", [
+  ["L4: browser really needed", LOCAL + "/p/browseronly", "1499", {browser: 1}]]],
  ["Real sites that allow polite access", [
   ["Book price (static HTML)", "http://books.toscrape.com/", "£51.77", {}],
   ["Quotes in a script variable", "http://quotes.toscrape.com/js/", "process of our thinking", {}],
@@ -279,7 +281,8 @@ function fill(url, needle, o) {
 }
 (function () {
   const box = $("#examples"); el("div", "Examples (click one, then Run):", "small mut", box);
-  EXAMPLES.forEach(([title, items]) => { el("h4", title, "", box); items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); }); });
+  EXAMPLES.forEach(([title, items], index) => { el("h4", title, "", box); items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); });
+    if (index === 0) { const a = el("a", "Open this test page in a new tab: " + LOCAL + "/p/browseronly", "small", box); a.href = LOCAL + "/p/browseronly"; a.target = "_blank"; a.rel = "noopener"; } });
 })();
 $("#run").onclick = () => run({url: $("#url").value, needle: $("#needle").value, browser: $("#browser").checked, show: $("#show").checked, match: $("#key").checked ? "key" : "value", terms: $("#terms").checked, doors: $("#doors").checked, clicks: $("#clicks").value}, null);
 
