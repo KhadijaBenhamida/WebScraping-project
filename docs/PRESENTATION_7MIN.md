@@ -22,8 +22,9 @@ If the network is down, scene 6 (local bot wall + feed) shows the same idea.
 | 1:30 | 3 The ladder | L0 robots.txt, L1 HTML, L2 JSON in the page, L3 hidden API, L4 browser. Cheapest first, stop at the first answer. Three endings: found, stopped, official door. |
 | 2:30 | 4 Live demo | Scene 3 hidden API (30 s), scene 4 safe click (20 s), scene 7 New York Times (50 s), scene 8 Google (20 s). |
 | 4:30 | 5 Techniques | Top row: how the data is obtained. Bottom row: how it stays legal and how it is shipped. One line per tile. |
-| 5:30 | 6 What the scraped data says | The campaign is the dataset: 67% of the 184 URLs gave the value with no browser; 29% of real sites and APIs said no; 36 of 38 refusals cost one request. |
-| 6:30 | 7 Close | A scraper that knows when to stop: ask first, cheapest route, respect a no. Limits. Questions. |
+| 5:20 | 6 Docker | One command, `docker compose up`: Python, Chromium and the tool in one image; normal user, ports only on this machine; GitHub builds it on every push. 20 seconds. |
+| 5:40 | 7 What the scraped data says | The campaign is the dataset: 67% of the 184 URLs gave the value with no browser; 29% of real sites and APIs said no; 36 of 38 refusals cost one request. |
+| 6:30 | 8 Close | A scraper that knows when to stop: ask first, cheapest route, respect a no. Limits. Questions. |
 
 ## The demo sentences (learn these)
 
