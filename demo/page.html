@@ -45,12 +45,6 @@ button.alt:disabled{opacity:.4;cursor:default}
 .ex h4{margin:16px 0 4px;font-size:13px;color:var(--mut);font-weight:600}
 .ex button{background:#fff;color:var(--ink);margin:3px 6px 0 0;font-size:13px;padding:5px 10px;border:1px solid #cfcabd;border-radius:3px;cursor:pointer}
 .ex button:hover{border-color:var(--accent);color:var(--accent)}
-.scene{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start}
-.badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;margin-right:6px;border:1px solid;border-radius:3px}
-.b-local{color:#4d5565;border-color:#b9bcc4}.b-real{color:#8a4b12;border-color:#d9b48c}.b-stop{color:var(--red);border-color:#d9a79e}
-.dots{display:flex;gap:5px;margin:0 0 16px;flex-wrap:wrap}
-.dot{width:30px;height:6px;border-radius:0;background:#d8d3c6;cursor:pointer;border:0;padding:0}
-.dot.on{background:var(--accent)}.dot.done{background:#93a6c4}
 .say{border-left:3px solid var(--accent);padding:6px 14px;margin:10px 0;background:#f2efe6}
 .say ul{margin:4px 0 0;padding-left:20px}
 .banner{border-radius:4px;padding:14px 18px;margin-bottom:14px;display:flex;gap:14px;align-items:flex-start;border:1px solid}
@@ -88,13 +82,12 @@ pre.code{background:#23262d;color:#e8e6df;padding:14px;border-radius:3px;overflo
 .codehead{display:flex;align-items:center;gap:8px;margin-top:10px}
 .codehead button{margin-left:auto;background:none;border:1px solid #bdb8ab;border-radius:3px;padding:3px 12px;cursor:pointer;font-size:13px}
 .terms{border-left:3px solid var(--red);padding:6px 12px;background:#fff;margin:8px 0}.terms.amber{border-color:#b98a1a}
-.score{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .hidden{display:none}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid #ffffff88;border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 body.present .advanced{display:none}
-@media(max-width:820px){.rules{grid-template-columns:1fr}.row,.opts{grid-template-columns:1fr}.tiles,.score{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px){.rules{grid-template-columns:1fr}.row,.opts{grid-template-columns:1fr}.tiles}
 </style></head><body>
 <header><div class="wrap">
  <div class="top"><div class="logo">Hidden API <span>Finder</span></div><span class="ver" id="ver"></span><span class="spacer"></span>
@@ -108,21 +101,10 @@ body.present .advanced{display:none}
   <li class="rule"><b>5</b>Read only: GET, safe clicks</li>
   <li class="rule"><b>6</b>Slow down, small request budget</li>
  </ol>
- <nav><button id="t-tour" class="on">Guided tour</button><button id="t-lab">Try it yourself</button><button id="t-score">Scoreboard</button></nav>
-</div></header>
+ </div></header>
 <main class="wrap">
 
-<section id="tour">
- <div class="card">
-  <div class="dots" id="dots"></div>
-  <div class="scene"><div><span id="sbadge"></span><h2 id="stitle"></h2><p class="mut" id="swhy" style="margin:2px 0 0"></p></div>
-   <div style="display:flex;gap:8px"><button class="alt" id="prev">&larr; Back</button><button class="go" id="runscene">Run this scene</button><button class="alt" id="next">Next &rarr;</button></div></div>
-  <div class="small mut" id="sinput" style="margin-top:10px"></div>
-  <div class="small mut" style="margin-top:6px">Keyboard: <b>&rarr;</b> next, <b>&larr;</b> back, <b>R</b> run.</div>
- </div>
-</section>
-
-<section id="lab" class="hidden">
+<section id="lab">
  <div class="card">
   <p class="small mut" style="margin:0 0 12px">Quickest start: pick an example at the bottom, then press Run. Or type your own page and a value you can see on it.</p>
   <div class="row"><div><label for="url">Page address</label><input type="text" id="url" value="__SHOP__/p/hidden"></div>
@@ -140,12 +122,6 @@ body.present .advanced{display:none}
   <button class="go" id="run">Run</button>
   <div class="ex" id="examples"></div>
  </div>
-</section>
-
-<section id="score" class="hidden">
- <div class="card"><h2>This session</h2><p class="mut">Everything run since this page was opened. A stop is not a failure: it is the tool doing what it was built to do.</p>
-  <div class="score" id="scorebox"></div></div>
- <div class="card"><h3>History</h3><div id="history" class="small"></div></div>
 </section>
 
 <div id="out" class="hidden">
@@ -191,70 +167,9 @@ const WHY = {
   login_wall: "The value sits behind an account. The tool never logs in, never types a password, never reuses your cookies. Use the site's official API with your own key.",
   api_forbidden: "The page is allowed, but the hidden API it uses is forbidden by robots.txt. The tool did not call it."
 };
-const STOPS = ["refused", "blocked", "login_wall", "api_forbidden"];
-const GOOD = ["L1", "L2", "L3", "L3_post", "L4", "api_direct", "official_feed"];
 const MARK = {found: "the answer", miss: "looked, not there", stop: "stopped", ok: "passed", skip: "not needed"};
 
-/* ---------- scenes of the guided tour ---------- */
-const SCENES = [
- {kind: "local", title: "The easy case: the value is in the HTML", url: LOCAL + "/p/static", needle: "1499", opts: {},
-  why: "Most pages stop at the cheapest layer.", say: ["One request, no browser: requests + BeautifulSoup.", "You get a ready-to-run script with a CSS selector verified against the page."]},
- {kind: "local", title: "Hidden inside the page: embedded JSON", url: LOCAL + "/p/embedded", needle: "1499", opts: {},
-  why: "The visible page has no price, but a script block carries it.", say: ["Layer 2 reads JSON-LD / script data already in the HTML.", "Still one request, still no browser."]},
- {kind: "local", title: "A hidden API feeds the page", url: LOCAL + "/p/hidden", needle: "1499", opts: {browser: 1},
-  why: "JavaScript calls an API and draws the price. The browser is used once, to watch.", say: ["The tool reads the browser's network log, finds the API, and replays it WITHOUT a browser.", "It also finds the minimal headers the API needs, and checks that API's own robots.txt."]},
- {kind: "local", title: "Behind a click: a safe click only", url: LOCAL + "/p/click", needle: "1499", opts: {clicks: "#buy\n#show"},
-  why: "We name two buttons. One is “Buy”.", say: ["The Buy button is REFUSED: the tool never clicks anything that buys, signs in, deletes or submits.", "The read-only “Show price” button is clicked and the API behind it is found."]},
- {kind: "local", title: "The owner says no: robots.txt", url: LOCAL + "/private/page", needle: "1499", opts: {},
-  why: "This path is disallowed in the shop's robots.txt.", say: ["Nothing was downloaded from the page: the gate is Layer 0.", "A stop is a correct result, not an error."]},
- {kind: "local", title: "A bot wall: and the official door", url: LOCAL + "/p/blocked", needle: "1499", opts: {doors: 1},
-  why: "The page answers with a protection wall. The tool does not fight it.", say: ["The wall is requested once, recognised, and left alone.", "Then the tool looks for the door the shop opens for programs: its own RSS feed. The value is there."]},
- {kind: "real", title: "REAL: the New York Times (captcha wall)", url: "https://www.nytimes.com/", needle: "Trump", opts: {doors: 1},
-  why: "nytimes.com answers robots with a captcha page. Change the needle in the Lab to any word from today's front page.",
-  say: ["The captcha page is recognised: the tool does NOT solve it and does not retry.", "The Times publishes an RSS feed for programs and robots.txt allows it: the tool reads it politely and finds the headline.", "You also get the official API page (a free key of your own) and a script for the feed."]},
- {kind: "stop", title: "REAL: Google search", url: "https://www.google.com/search?q=web+scraping", needle: "web scraping", opts: {doors: 1},
-  why: "Google's robots.txt forbids /search for robots.", say: ["Refused at Layer 0: no search page is downloaded.", "The door offered is Google's official Programmable Search API: it needs a key of your own, and the tool never registers or uses one."]},
- {kind: "local", title: "Terms of use that forbid robots", url: LOCAL + "/p/withterms", needle: "1499", opts: {terms: 1},
-  why: "robots.txt allows the page, but the terms of use say otherwise.", say: ["The tool finds the terms page, reads it (robots.txt permitting) and quotes the sentences about automated access.", "An amber warning says: do not reuse the data without permission. It is not legal advice; a person decides."]},
- {kind: "real", title: "REAL: a page that welcomes polite robots", url: "http://books.toscrape.com/", needle: "£51.77", opts: {},
-  why: "A practice site built for scraping.", say: ["Layer 1 again, on a real website: 2 requests in total."]}
-];
-let scene = 0, done = new Set(), lastRun = null;
-
-/* ---------- state ---------- */
-const score = {runs: 0, found: 0, stopped: 0, doors: 0, requests: 0}; const history = [];
-
-/* ---------- tabs ---------- */
-function tab(name) {
-  for (const t of ["tour", "lab", "score"]) { $("#" + t).classList.toggle("hidden", t !== name); $("#t-" + t).classList.toggle("on", t === name); }
-  if (name === "score") drawScore();
-}
-$("#t-tour").onclick = () => tab("tour"); $("#t-lab").onclick = () => tab("lab"); $("#t-score").onclick = () => tab("score");
 $("#present").onclick = () => { document.body.classList.toggle("present"); $("#present").textContent = document.body.classList.contains("present") ? "Normal mode" : "Presentation mode"; };
-
-/* ---------- tour ---------- */
-function drawScene() {
-  const s = SCENES[scene];
-  const badge = $("#sbadge"); badge.textContent = ""; el("span", s.kind === "local" ? "safe local demo" : s.kind === "real" ? "real website" : "real website · must stop", "badge " + (s.kind === "local" ? "b-local" : s.kind === "real" ? "b-real" : "b-stop"), badge);
-  el("span", `scene ${scene + 1} of ${SCENES.length}`, "small mut", badge);
-  $("#stitle").textContent = s.title; $("#swhy").textContent = s.why;
-  $("#sinput").textContent = `Address: ${s.url.replace(LOCAL, "(local shop)")}   ·   Needle: ${s.needle}   ·   Options: ${describe(s.opts)}`;
-  $("#prev").disabled = scene === 0; $("#next").disabled = scene === SCENES.length - 1;
-  const dots = $("#dots"); dots.textContent = "";
-  SCENES.forEach((_, i) => { const d = el("button", "", "dot" + (i === scene ? " on" : done.has(i) ? " done" : ""), dots); d.title = SCENES[i].title; d.onclick = () => { scene = i; drawScene(); }; });
-}
-function describe(o) { const p = []; if (o.browser) p.push("browser"); if (o.clicks) p.push("clicks " + o.clicks.split("\n").join(", ")); if (o.key) p.push("field name"); if (o.terms) p.push("terms"); if (o.doors) p.push("official doors"); return p.join(", ") || "none"; }
-$("#prev").onclick = () => { if (scene > 0) { scene--; drawScene(); } };
-$("#next").onclick = () => { if (scene < SCENES.length - 1) { scene++; drawScene(); } };
-$("#runscene").onclick = async () => {
-  const s = SCENES[scene];
-  await run({url: s.url, needle: s.needle, browser: !!s.opts.browser, clicks: s.opts.clicks || "", key: !!s.opts.key, terms: !!s.opts.terms, doors: !!s.opts.doors, show: false}, s);
-  done.add(scene); drawScene();
-};
-document.addEventListener("keydown", e => {
-  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName) || $("#tour").classList.contains("hidden")) return;
-  if (e.key === "ArrowRight") $("#next").click(); else if (e.key === "ArrowLeft") $("#prev").click(); else if (e.key.toLowerCase() === "r") $("#runscene").click();
-});
 
 /* ---------- lab ---------- */
 const EXAMPLES = [
@@ -287,8 +202,8 @@ function fill(url, needle, o) {
 $("#run").onclick = () => run({url: $("#url").value, needle: $("#needle").value, browser: $("#browser").checked, show: $("#show").checked, match: $("#key").checked ? "key" : "value", terms: $("#terms").checked, doors: $("#doors").checked, clicks: $("#clicks").value}, null);
 
 /* ---------- run + draw ---------- */
-async function run(payload, sceneInfo) {
-  const buttons = [$("#run"), $("#runscene")]; const old = buttons.map(b => b.textContent);
+async function run(payload) {
+  const buttons = [$("#run")]; const old = buttons.map(b => b.textContent);
   buttons.forEach(b => { b.disabled = true; b.textContent = ""; el("span", "", "spin", b); b.append("Working…"); });
   $("#out").classList.add("hidden");
   const started = performance.now(); let data;
@@ -298,7 +213,7 @@ async function run(payload, sceneInfo) {
   } catch (e) { data = {error: "Could not reach the local server: " + e}; }
   const seconds = (performance.now() - started) / 1000;
   buttons.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; });
-  show(data, seconds, sceneInfo, payload);
+  show(data, seconds);
 }
 function sect(parent, title) { const d = el("div", "", "", parent); el("h3", title, "", d); return d; }
 function codeBlock(parent, title, text) {
@@ -306,7 +221,7 @@ function codeBlock(parent, title, text) {
   const b = el("button", "Copy", "", head); b.type = "button"; b.onclick = () => { navigator.clipboard.writeText(text); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); };
   el("pre", text, "code", parent);
 }
-function show(d, seconds, sceneInfo, payload) {
+function show(d, seconds) {
   $("#out").classList.remove("hidden");
   const banner = $("#banner"); banner.textContent = "";
   if (d.error) {
@@ -316,10 +231,6 @@ function show(d, seconds, sceneInfo, payload) {
   const [cls, icon, title] = HEAD[d.layer] || ["neutral", "open", d.layer];
   const b = el("div", "", "banner " + cls, banner); el("div", icon, "ic", b); const t = el("div", "", "", b);
   el("p", title, "t", t); el("div", d.recommendation, "", t);
-  score.runs++; score.requests += d.requests_used || 0;
-  if (d.layer === "official_feed") score.doors++; else if (GOOD.includes(d.layer)) score.found++;
-  if (STOPS.includes(d.layer) || d.stopped_by) score.stopped++;
-  history.unshift({title: sceneInfo ? sceneInfo.title : "Lab", url: d.url, layer: d.layer, requests: d.requests_used, seconds});
   // ladder, revealed step by step
   const steps = $("#steps"); steps.textContent = "";
   (d.ladder || []).forEach((s, i) => {
@@ -374,15 +285,5 @@ function show(d, seconds, sceneInfo, payload) {
   $("#out").scrollIntoView({behavior: "smooth", block: "start"});
 }
 
-/* ---------- scoreboard ---------- */
-function drawScore() {
-  const b = $("#scorebox"); b.textContent = "";
-  [[score.runs, "runs"], [score.found, "answers found"], [score.doors, "found via an official door"], [score.stopped, "stopped on purpose"], [score.requests, "HTTP requests in total"]]
-    .forEach(([v, l]) => { const x = el("div", "", "tile", b); el("b", String(v), "", x); el("span", l, "", x); });
-  const h = $("#history"); h.textContent = "";
-  if (!history.length) el("div", "Nothing run yet.", "mut", h);
-  history.slice(0, 30).forEach(x => { const r = el("div", "", "", h); el("b", (HEAD[x.layer] || [0, 0, x.layer])[2], "", r); r.append(`: ${x.title} · ${x.requests} requests · ${x.seconds.toFixed(1)} s`); });
-}
 fetch("/version").then(r => r.json()).then(v => $("#ver").textContent = "v" + v.version).catch(() => {});
-drawScene();
 </script></body></html>

@@ -10,8 +10,8 @@ implemented; and a Docker image. Send the .pptx and the GitHub link on Teams.
 python -m demo.ui
 ```
 
-Open http://127.0.0.1:8900, press Presentation mode. Run scenes 3, 7 and 8 once, so you know they work on this network.
-If the network is down, scene 6 (local bot wall + feed) shows the same idea.
+Open http://127.0.0.1:8900, press Presentation mode. Run the four examples once, so you know they work on this network: "Infinite scroll = hidden API" (tick Open a browser), "Needs a click on a year", "NYTimes" and "Google search".
+If the network is down, the local L4 example still runs offline.
 
 ## Timing
 
@@ -20,7 +20,7 @@ If the network is down, scene 6 (local bot wall + feed) shows the same idea.
 | 0:00 | 1 Title | Two questions before any code: where does the value come from, and may a program take it? |
 | 0:30 | 2 The problem | Which websites: no single site, a triage tool tested on 184 real URLs. What data: one value per page with its proof. What for: the cheapest legal scraper, and an analysis of the results. |
 | 1:30 | 3 The ladder | L0 robots.txt, L1 HTML, L2 JSON in the page, L3 hidden API, L4 browser. Cheapest first, stop at the first answer. Three endings: found, stopped, official door. |
-| 2:30 | 4 Live demo | Scene 3 hidden API (30 s), scene 4 safe click (20 s), scene 7 New York Times (50 s), scene 8 Google (20 s). |
+| 2:30 | 4 Live demo | Example 1 hidden API (30 s), example 2 safe click (20 s), example 3 New York Times (50 s), example 4 Google (20 s). |
 | 4:30 | 5 Techniques | Top row: how the data is obtained. Bottom row: how it stays legal and how it is shipped. One line per tile. |
 | 5:20 | 6 Docker | One command, `docker compose up`: Python, Chromium and the tool in one image; normal user, ports only on this machine; GitHub builds it on every push. 20 seconds. |
 | 5:40 | 7 What the scraped data says | The campaign is the dataset: 67% of the 184 URLs gave the value with no browser; 29% of real sites and APIs said no; 36 of 38 refusals cost one request. |
@@ -28,11 +28,11 @@ If the network is down, scene 6 (local bot wall + feed) shows the same idea.
 
 ## The demo sentences (learn these)
 
-- Scene 3: "The price is not in the HTML. The browser opened once, the tool found the API, and gave me a script that needs no browser."
-- Scene 4: "It clicked Show price and refused the Buy button."
-- Scene 7: "The New York Times answers a robot with a captcha. A scraper would try to beat it. This tool stops, asks the wall once,
+- Hidden API (Infinite scroll): "The quote is not in the HTML. The browser opened once, the tool found the API, and gave me a script that needs no browser."
+- Safe click (a year): "It clicked the year button, only that button. Buy, sign in and delete are refused."
+- New York Times: "The New York Times answers a robot with a captcha. A scraper would try to beat it. This tool stops, asks the wall once,
   then finds the Times' own RSS feed and reads the headline there. Four requests in total."
-- Scene 8: "Google says no in robots.txt. Nothing is downloaded."
+- Google: "Google says no in robots.txt. Nothing is downloaded."
 
 ## Likely questions
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4 - one screen
+
+- The interface is now only the Lab: the guided tour and the scoreboard are removed (nothing else changed). The demo uses the example buttons: infinite scroll (hidden API), a year button (safe click), NYTimes, Google.
+  The video in `docs/video` was recorded before this and still shows the tour.
+
 ## 0.4.3 - what the scraped data says
 
 - `python -m benchmark.analyse` analyses the live campaign (184 URLs, no new request): how the web delivers its data

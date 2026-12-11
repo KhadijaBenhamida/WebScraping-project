@@ -1,3 +1,5 @@
+> **Note (0.4.4):** the guided tour and the scoreboard shown in the video and described below were removed from the interface. The same cases are example buttons in the Lab. The code explained here did not change.
+
 # Chapter D: the demo shop, the web interface, the tests, Docker and CI
 
 Project: **Hidden API Finder** (version 0.4.0). This chapter covers everything that sits *around* the engine in `finder/`:

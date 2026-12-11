@@ -64,7 +64,7 @@ def test_every_option_is_in_the_page_and_every_example_has_an_expected_shape(bas
         page = response.read().decode("utf-8")
     for control in ('id="clicks"', 'id="key"', 'id="terms"', 'id="browser"', "Click a button first"):
         assert control in page
-    assert page.count("LOCAL +") >= 7                                  # the guided tour still runs on the local shop
+    assert page.count("LOCAL +") >= 1                                  # the local L4 test page is still offered
     assert "Real sites that allow polite access" in page and "Local demo shop (safe" not in page
 
 
@@ -109,12 +109,13 @@ def test_a_full_run_through_the_interface_with_the_local_shop(base, monkeypatch)
 
 
 # ---------- version 0.4: official doors and the presentation page ----------
-def test_the_page_has_the_tour_the_lab_and_the_doors_option(base):
+def test_the_page_is_the_lab_with_the_doors_option_and_no_tour_or_scoreboard(base):
     with urllib.request.urlopen(base + "/") as response:
         page = response.read().decode("utf-8")
-    for needle in ('id="doors"', "Guided tour", "Scoreboard", "nytimes.com", "no captcha solved", "official door"):
+    for needle in ('id="doors"', "nytimes.com", "no captcha solved", "official door"):
         assert needle in page
-    assert page.count('kind: "') >= 10                                 # ten scenes in the tour
+    for gone in ("Guided tour", "Scoreboard", 'id="tour"', "SCENES", "runscene"):
+        assert gone not in page                                        # removed on purpose
 
 
 def test_doors_option_reaches_the_triage_and_the_ladder_gets_a_sixth_step(monkeypatch):

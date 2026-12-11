@@ -243,22 +243,18 @@ Expected: `229 passed` (without RUN_BROWSER_TESTS) or `239 passed` (with it) (ta
 
 ### 8.4 Test by hand, in the interface: what you should see
 
-Open the **Guided tour** and press **Run this scene** (or key R). Expected results:
+Open the page, click an example under **Try it yourself**, press **Run**. Expected results:
 
-| Scene | Expected |
+| Example | Expected |
 |---|---|
-| 1 HTML | green "Found in the raw HTML (Layer 1)", 2 requests, a Python script with a CSS selector |
-| 2 Embedded JSON | green, Layer 2 |
-| 3 Hidden API | green, Layer 3, the API address, speed-up number (browser vs direct call) |
-| 4 Safe click | green, evidence says the Buy button was refused and "Show price" clicked |
-| 5 robots.txt | red "Stopped on purpose: robots.txt says no", nothing downloaded |
-| 6 Bot wall + door | teal "Page closed to robots, but the publisher's own feed has it", 6th ladder step "the answer" |
-| 7 Real NYTimes | same as 6, real feed, real headlines listed |
-| 8 Google | red refused; door card "needs key" |
-| 9 Terms | green L1 plus a red/amber box quoting the terms sentences |
-| 10 books.toscrape | green, Layer 1 on a real site |
-
-Then open **Scoreboard** to show the totals.
+| Book price (static HTML) | green "Found in the raw HTML (Layer 1)", 2 requests, a Python script with a CSS selector |
+| Quotes in a script variable | green, Layer 2, JSON path `[0].text` |
+| Infinite scroll = hidden API (tick Open a browser) | green, Layer 3, the API address, speed-up number |
+| Needs a click on a year | green, Layer 3; only the year button is clicked |
+| L4: browser really needed (local) | green, Layer 4 |
+| NYTimes | teal "Page closed to robots, but the publisher's own feed has it" |
+| Google search | red "Stopped on purpose: robots.txt says no", nothing downloaded |
+| A JSON API value (pokeapi) | green, `api_direct`, JSON path `abilities[0].ability.name` |
 
 ### 8.5 Test by hand in the command line
 
@@ -285,20 +281,19 @@ Open the site's `/robots.txt` yourself and look at it once: you should know why 
 
 ## 9. How to present it (10 minutes)
 
-**Before you start:** interface open on the Guided tour, internet on (scenes 7, 8, 10 use real sites), terminal ready as a backup.
+**Before you start:** interface open, internet on (the examples use real sites), terminal ready as a backup.
 Press "Presentation mode" for bigger text.
 
 | Minutes | What you do | What you say |
 |---|---|---|
 | 0-1 | Show the header with the 6 rules | "This tool answers one question: what is the cheapest LEGAL way to get this value? Six rules are always true." |
 | 1-2 | Explain the ladder (L0 to L4) | "Like an emergency room: cheap fix first, heavy treatment last, and if the owner says no, it stops." |
-| 2-4 | Scenes 1, 2, 3 | "L1: value in the HTML. L2: in JSON inside the page. L3: a hidden API: the browser is opened once to watch, then replaced by a direct call, much faster." |
-| 4-5 | Scene 4 | "Old limit: a value behind a click. Safe click only. See: Buy was refused." |
-| 5-6 | Scene 5 | "A stop is a correct result. Nothing was downloaded." |
-| 6-8 | Scenes 6, 7 | "NYTimes shows a captcha. I do not bypass it. I look for the door they open for programs: their RSS feed. Allowed by their robots.txt. Found." Point at the "why the tool stopped" box and the receipt chips. |
-| 8-9 | Scene 8 | "Google: refused. Official API needs a key of your own; the tool never registers for me." |
-| 9-9:30 | Scene 9 | "Terms of use: the tool quotes them. It is not legal advice." |
-| 9:30-10 | Scoreboard + limits | "239 tests, green on Chrome and Edge, 180+ real URLs tested. Limits: no login, no captcha, feeds show only recent items." |
+| 2-4 | Book price, quotes script, infinite scroll | "L1: value in the HTML. L2: in JSON inside the page. L3: a hidden API: the browser is opened once, the API is then called without it." |
+| 4-5 | Needs a click on a year | "A value behind a click. Safe click only: Buy, sign in and delete are refused." |
+| 5-6 | Google search | "A stop is a correct result. Nothing was downloaded." |
+| 6-8 | NYTimes | "A captcha. I do not bypass it. I look for the door they open for programs: their RSS feed." |
+| 8-9 | Terms option on a real site | "The tool quotes the terms. It is not legal advice." |
+| 9:30-10 | Numbers + limits | "239 tests, green on Chrome and Edge, 180+ real URLs tested. Limits: no login, no captcha, feeds show only recent items." |
 
 **Tips:** if a real site is slow, say "this is the real internet" and move on; if internet fails, use the local scenes only (1-6, 9)
 which work offline. Do not improvise on sites you have not tested: use the ones in the tour.

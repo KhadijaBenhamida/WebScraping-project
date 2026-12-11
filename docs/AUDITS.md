@@ -93,7 +93,7 @@ it looks for the door the publisher opens for programs. The New York Times publi
 it. The tool reads that feed, finds the headline, and prints a script. lobste.rs shows the other side: its feed is forbidden
 too, so the tool refuses it as well.
 
-**Demo flow (10 minutes, interface "Guided tour", press Run on each scene, arrow keys to move):**
+**Demo flow (10 minutes; this was the guided tour, removed in 0.4.4: the same cases are now example buttons):**
 
 | Scene | What to say |
 |---|---|
@@ -106,5 +106,5 @@ too, so the tool refuses it as well.
 | 9 | Terms of use that forbid robots: amber warning, not legal advice |
 | 10 | A real page that welcomes polite robots |
 
-Finish on the **Scoreboard** tab: runs, answers, stops, requests. After each run the *compliance receipt* shows the six rules
+Finish with the numbers: runs, answers, stops, requests. After each run the *compliance receipt* shows the six rules
 that held (robots.txt first, honest User-Agent, no login, no captcha solved, no POST, paused requests).

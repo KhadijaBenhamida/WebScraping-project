@@ -64,8 +64,8 @@ apifinder URL --needle 1499 --json                                          # fo
 apifinder --batch pages.csv --out results.json                              # many pages
 ```
 
-Or use the web interface: `python -m demo.ui` (prints its address): a guided tour of ten scenes for a presentation, a lab with
-every option and example buttons, and a scoreboard.
+Or use the web interface: `python -m demo.ui` (prints its address): one page with every option, example buttons for real sites and a local
+L4 test page, a six-step ladder and a compliance receipt after every run.
 
 `pages.csv` (header required; optional columns: `browser` = 1, `match` = key, `click` = selectors separated by `|`):
 

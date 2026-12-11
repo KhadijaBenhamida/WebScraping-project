@@ -4,6 +4,8 @@ This page is the written version of the video **docs/video/Hidden_API_Finder_exp
 
 Read it once with the video, then once alone. The professor questions are at the end.
 
+> **Note (0.4.4):** the guided tour and the scoreboard shown in the video and described below were removed from the interface. The same cases are example buttons in the Lab. The code explained here did not change.
+
 ## Contents
 
 - **Introduction**
