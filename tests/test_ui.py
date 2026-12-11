@@ -199,5 +199,5 @@ def test_version_endpoint_says_whether_a_window_can_open(base):
 def test_the_page_offers_examples_that_tick_the_show_window_option(base):
     with urllib.request.urlopen(base + "/") as response:
         page = response.read().decode("utf-8")
-    assert "For the presentation" in page and page.count("show: 1") == 1
+    assert "For the presentation" in page and page.count("show: 1") == 2
     assert '$("#show").checked = !!o.show' in page                      # an example can now tick it

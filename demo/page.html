@@ -181,7 +181,7 @@ const EXAMPLES = [
   ["5. NYTimes: captcha wall → official RSS feed", "https://www.nytimes.com/", "Trump", {doors: 1}],
   ["6. Google search: robots.txt says no", "https://www.google.com/search?q=web+scraping", "web scraping", {doors: 1}]]],
  ["No internet? Offline backup on the local test page", [
-  ["L4: only a browser can get it", LOCAL + "/p/browseronly", "1499", {browser: 1}]]]
+  ["L4: only a browser can get it (watch the browser)", LOCAL + "/p/browseronly", "1499", {browser: 1, show: 1}]]]
 ];
 function fill(url, needle, o) {
   $("#url").value = url; $("#needle").value = needle; $("#browser").checked = !!o.browser; $("#doors").checked = !!o.doors;
@@ -191,7 +191,7 @@ function fill(url, needle, o) {
 (function () {
   const box = $("#examples"); el("div", "Examples (click one, then Run):", "small mut", box);
   EXAMPLES.forEach(([title, items], index) => { el("h4", title, "", box); items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); });
-    if (title.startsWith("For the presentation")) { const n = el("div", "", "small mut", box); n.id = "winnote"; n.textContent = "Example 3 opens a browser window for a few seconds, so everyone sees it."; }
+    if (title.startsWith("For the presentation")) { const n = el("div", "", "small mut", box); n.id = "winnote"; n.textContent = "Example 3 and the L4 backup open a browser window for a few seconds, so everyone sees it."; }
     if (title.startsWith("No internet")) { const a = el("a", "Open this test page in a new tab: " + LOCAL + "/p/browseronly", "small", box); a.href = LOCAL + "/p/browseronly"; a.target = "_blank"; a.rel = "noopener"; } });
 })();
 $("#run").onclick = () => run({url: $("#url").value, needle: $("#needle").value, browser: $("#browser").checked, show: $("#show").checked, match: $("#key").checked ? "key" : "value", terms: $("#terms").checked, doors: $("#doors").checked, clicks: $("#clicks").value}, null);
