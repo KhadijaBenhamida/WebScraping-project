@@ -1,4 +1,5 @@
-"""Layer 2: is the needle in data embedded in the HTML (JSON-LD, __NEXT_DATA__, window.__STATE__ = {...})?
+"""Layer 2: is the needle in data embedded in the HTML (JSON-LD, __NEXT_DATA__, window.__STATE__ = {...},
+var data = [...])?
 
 The evidence is a JSON path such as `offers.price` or `props.pageProps.product.price`: it is what you need
 to write the extractor. Note: some sites store prices in cents (149900): a Needle("1499") will not match those.
@@ -16,6 +17,8 @@ MAX_HITS = 50
 MAX_DEPTH = 40
 _JSON_TYPES = {"application/ld+json", "application/json"}
 _ASSIGNMENT = re.compile(r"window\.(__\w+__)\s*=\s*")
+# `var data = [...]`, `let state = {...}`, `const x = {...}`: only when the value starts like JSON ({ or [)
+_JS_VARIABLE = re.compile(r"\b(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=\s*(?=[\[{])")
 
 
 @dataclass
@@ -65,6 +68,12 @@ def extract_blobs(html: str) -> list[Blob]:
             except json.JSONDecodeError:
                 continue
             blobs.append(Blob(f"window.{match.group(1)}", data))
+        for match in _JS_VARIABLE.finditer(text):
+            try:
+                data, _ = json.JSONDecoder().raw_decode(text, match.end())
+            except json.JSONDecodeError:            # JavaScript-only syntax (unquoted keys...): the raw search remains
+                continue
+            blobs.append(Blob(f"var {match.group(1)}", data))
     return blobs
 
 
@@ -101,7 +110,8 @@ def find_in_json(data: Any, needle: Needle, source: str = "", mode: str = "value
 
 
 def search_script_text(html: str, needle: Needle) -> list[JsonHit]:
-    """Fallback: the needle is inside a <script> that is not clean JSON (`var data = [...]`, escaped data streams).
+    """Fallback: the needle is inside a <script> that is not clean JSON (`var data = {text: "..."}` with JavaScript
+    syntax, escaped data streams).
     The value IS in the page source, so no browser is needed: extract it with a regular expression."""
     soup = BeautifulSoup(html, "lxml")
     hits: list[JsonHit] = []

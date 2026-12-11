@@ -119,7 +119,7 @@ now runs real browsers: Chrome on Linux and Windows, Edge on Windows.
 
 **Part 17: version 0.4, official doors + presentation interface** (part 6 below and the interface in part 9).
 
-Current numbers: 230 automated tests pass; live campaign list of 184 real/local rows; GitHub tests green.
+Current numbers: 235 automated tests pass; live campaign list of 184 real/local rows; GitHub tests green.
 
 ---
 
@@ -200,7 +200,7 @@ finder/            the tool itself
 demo/
   shop.py          the fake local shop (safe demo)
   ui.py + page.html  the web interface
-tests/             230 automated tests
+tests/             235 automated tests
 benchmark/         benchmark with traps + live_sites.csv + live results tables
 docs/              guides (this file, EXPLAIN_FROM_ZERO, CODE_WALKTHROUGH, AUDITS, TESTING_REAL_WEBSITES)
 CHANGELOG.md, README.md, LICENSE
@@ -239,7 +239,7 @@ Expected: `218 passed` or more, a few `skipped` (the real-browser tests are opti
 ```powershell
 $env:RUN_BROWSER_TESTS = "1"; python -m pytest -q
 ```
-Expected: `220 passed` (without RUN_BROWSER_TESTS) or `230 passed` (with it) (takes about 3 minutes, a browser opens and closes).
+Expected: `225 passed` (without RUN_BROWSER_TESTS) or `235 passed` (with it) (takes about 3 minutes, a browser opens and closes).
 
 ### 8.4 Test by hand, in the interface: what you should see
 
@@ -298,7 +298,7 @@ Press "Presentation mode" for bigger text.
 | 6-8 | Scenes 6, 7 | "NYTimes shows a captcha. I do not bypass it. I look for the door they open for programs: their RSS feed. Allowed by their robots.txt. Found." Point at the "why the tool stopped" box and the receipt chips. |
 | 8-9 | Scene 8 | "Google: refused. Official API needs a key of your own; the tool never registers for me." |
 | 9-9:30 | Scene 9 | "Terms of use: the tool quotes them. It is not legal advice." |
-| 9:30-10 | Scoreboard + limits | "230 tests, green on Chrome and Edge, 180+ real URLs tested. Limits: no login, no captcha, feeds show only recent items." |
+| 9:30-10 | Scoreboard + limits | "235 tests, green on Chrome and Edge, 180+ real URLs tested. Limits: no login, no captcha, feeds show only recent items." |
 
 **Tips:** if a real site is slow, say "this is the real internet" and move on; if internet fails, use the local scenes only (1-6, 9)
 which work offline. Do not improvise on sites you have not tested: use the ones in the tour.

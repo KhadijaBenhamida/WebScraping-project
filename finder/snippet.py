@@ -5,6 +5,8 @@ curl_command() returns the same call for a terminal (API layers only).
 The scripts contain NO cookie and NO token: only the User-Agent and the headers the API was proven to need.
 Every script is tested by running it against a local server (tests/test_snippet.py), never only by reading it.
 """
+import re
+
 from . import config
 
 _DIG = '''
@@ -41,6 +43,12 @@ def _l2(url, source, path) -> str | None:
         return head + (f"text = soup.decode()\nstart = text.index({name!r}) + len({name!r})\n"
                        f'start = text.index("=", start) + 1\n'
                        f"data, _ = json.JSONDecoder().raw_decode(text[start:].lstrip())\n"
+                       f"print(dig(data, {path!r}))\n")
+    if source.startswith("var "):                     # var / let / const NAME = [...] or {...}
+        pattern = r"\b(?:var|let|const)\s+" + re.escape(source[len("var "):]) + r"\s*=\s*"
+        return head + (f"text = soup.decode()\n"
+                       f'found = re.search(r"{pattern}", text)    # where the variable starts\n'
+                       f"data, _ = json.JSONDecoder().raw_decode(text, found.end())    # read only its value\n"
                        f"print(dig(data, {path!r}))\n")
     if source.startswith("script#"):
         return head + (f"script = soup.find('script', id={source[len('script#'):]!r})\n"

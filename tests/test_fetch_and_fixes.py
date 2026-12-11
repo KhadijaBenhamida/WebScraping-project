@@ -141,8 +141,31 @@ JS_VARIABLE = """<html><body><div id="q"></div><script>var data = [{"text": "The
 "author": {"name": "Albert Einstein"}}];</script></body></html>"""
 
 
-def test_l2_finds_a_value_in_a_javascript_variable():
+JS_SYNTAX = """<html><body><script>var data = [{text: "The world as we have created it", author: 'Einstein'}];
+</script></body></html>"""      # unquoted keys, single quotes: JavaScript, not JSON
+
+
+def test_l2_reads_a_javascript_variable_as_json_and_gives_its_path():
     result = search_embedded(JS_VARIABLE, Needle("world as we have created"))
+    assert result.found and not result.raw_only
+    assert result.hits[0].source == "var data" and result.hits[0].path == "[0].text"
+
+
+def test_l2_reads_let_and_const_objects_too():
+    html = ('<script>let cart = {"items": [{"price": 1499}]};\n'
+            'const config = {"shop": {"name": "Demo"}};</script>')
+    hits = search_embedded(html, Needle("1499")).hits
+    assert [(h.source, h.path) for h in hits] == [("var cart", "items[0].price")]
+    assert search_embedded(html, Needle("Demo")).hits[0].path == "shop.name"
+
+
+def test_l2_a_scalar_variable_is_not_read_as_json():
+    from finder.l2_embedded import extract_blobs
+    assert extract_blobs("<script>var p = 1499; var name = 'x';</script>") == []
+
+
+def test_l2_javascript_syntax_still_falls_back_to_the_script_text():
+    result = search_embedded(JS_SYNTAX, Needle("world as we have created"))
     assert result.found and result.raw_only
 
 
@@ -152,16 +175,26 @@ def test_l2_clean_json_is_still_preferred_over_script_text():
     assert result.found and not result.raw_only and result.hits[0].path == "price"
 
 
+def _js_page_session(page):
+    return Routes({"https://a.example/robots.txt": R(200, ROBOTS_OK),
+                   "https://a.example/js": R(200, page, page.encode(), {"content-type": "text/html"})})
+
+
+def _no_browser(u, n):
+    raise AssertionError("the browser must not start")
+
+
 def test_triage_script_text_gives_layer_2_without_a_browser():
-    session = Routes({"https://a.example/robots.txt": R(200, ROBOTS_OK),
-                      "https://a.example/js": R(200, JS_VARIABLE, JS_VARIABLE.encode(), {"content-type": "text/html"})})
+    verdict = triage("https://a.example/js", "world as we have created", _js_page_session(JS_SYNTAX),
+                     sleep=lambda s: None, use_browser=True, capture_fn=_no_browser)
+    assert verdict.layer == "L2" and "regular expression" in verdict.recommendation and not verdict.python_code
 
-    def boom(u, n):
-        raise AssertionError("the browser must not start")
 
-    verdict = triage("https://a.example/js", "world as we have created", session, sleep=lambda s: None,
-                     use_browser=True, capture_fn=boom)
-    assert verdict.layer == "L2" and "regular expression" in verdict.recommendation
+def test_triage_javascript_variable_gives_a_json_path_and_a_script_without_a_browser():
+    verdict = triage("https://a.example/js", "world as we have created", _js_page_session(JS_VARIABLE),
+                     sleep=lambda s: None, use_browser=True, capture_fn=_no_browser)
+    assert verdict.layer == "L2" and verdict.json_path == "[0].text"
+    assert "var data -> [0].text" in verdict.evidence[0] and "raw_decode" in verdict.python_code
 
 
 def test_l2_script_text_does_not_break_the_traps():

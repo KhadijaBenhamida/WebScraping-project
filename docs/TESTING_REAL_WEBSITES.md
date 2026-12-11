@@ -79,7 +79,7 @@ Or use the visual page: `python -m demo.ui`, type the URL and the needle, tick o
 | Verdict | Meaning | What you do next |
 |---|---|---|
 | **L1** raw HTML | The value is in the HTML (visible text or an attribute like `data-price`) | Copy the **ready-to-run script** from the report. It contains a CSS selector that was checked against the page (and says how many elements it selects: a list gives several) |
-| **L2** embedded data | The value is in a JSON block (the JSON path is shown), or in a script variable (`var data = ...`) | Parse that JSON with `json.loads`, or extract the script variable with a regular expression. No browser |
+| **L2** embedded data | The value is in a JSON block or a script variable such as `var data = [...]` (the JSON path is shown), or in JavaScript that is not JSON | Use the generated script (it parses that JSON); for JavaScript that is not JSON, extract the value with a regular expression. No browser |
 | **api_direct** | The URL you gave is itself a JSON API | `requests.get(url).json()` |
 | **L3** hidden API | The page loads the value from a background API; the endpoint and the minimal headers are shown | Copy the script (or the `curl` line), no browser. This is the best result. Paging parameters (`page`, `offset`...) are listed |
 | **L3_post** | The hidden API is a POST call | The tool never sends POST: the script is the call the browser made, check it yourself |

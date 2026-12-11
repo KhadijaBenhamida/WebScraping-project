@@ -21,8 +21,8 @@ from .needle import Needle
 RECOMMENDATION = {
     "L1": "The value is in the raw HTML: requests + BeautifulSoup is enough. No browser needed.",
     "L2": "The value is in JSON embedded in the page: parse that JSON. No browser, no HTML selectors.",
-    "L2_raw": ("The value is in the page source, inside a <script> that is not clean JSON (for example "
-               "`var data = [...]`): download the page and extract it with a regular expression. No browser needed."),
+    "L2_raw": ("The value is in the page source, inside a <script> that is not clean JSON (for example JavaScript "
+               "with unquoted keys): download the page and extract it with a regular expression. No browser needed."),
     "api_direct": "This URL is itself a JSON API: use requests and response.json(). No HTML, no browser.",
     "L3": "A hidden API returns the value: call it directly with requests. No browser needed.",
     "L4": "The value only exists after JavaScript runs in the page: a real browser is needed (the last resort).",

@@ -564,7 +564,8 @@ def search_script_text(html: str, needle: Needle) -> list[JsonHit]:
     return hits
 ```
 
-- Sometimes the data is in JavaScript that is not JSON, for example `var data = [{"text": "..."}];`. The value IS in the page source, so no browser is needed: a regular expression can extract it. The docstring says exactly this.
+- Sometimes the data is in JavaScript that is not JSON, for example `var data = [{text: "..."}];` (keys without quotes). The value IS in the page source, so no browser is needed: a regular expression can extract it. The docstring says exactly this.
+- **Update (0.4.2):** a variable whose value IS valid JSON, like `var data = [{"text": "..."}];` on quotes.toscrape.com/js/, no longer comes here. `extract_blobs` now also reads `var`/`let`/`const NAME = {...}` or `[...]` (pattern `_JS_VARIABLE`, value must start with `{` or `[`), so it gets a JSON path such as `[0].text` and a generated script. Only JavaScript-only syntax falls back to this raw search.
 - The needle is searched in the text of each script. There is no JSON path, so `path` is empty and `value` holds a snippet of the text.
 - `markup`: look at 80 characters on each side. If they contain something that looks like an HTML tag (`<div ...>`), the match is probably inside HTML that the script writes later (a template). The triage then warns: "it may be a template that is only shown after an action". Honest again: it might not be the value the user sees.
 - Test: `test_l2_finds_a_value_in_a_javascript_variable` and `test_triage_script_text_gives_layer_2_without_a_browser`.

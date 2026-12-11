@@ -22,7 +22,7 @@ If the network is down, scene 6 (local bot wall + feed) shows the same idea.
 | 1:30 | 3 The ladder | L0 robots, L1 HTML, L2 embedded JSON, L3 hidden API, L4 browser. Cheapest first. On a no: stop, then the official feed. |
 | 2:30 | 4 Live demo | Scene 3 hidden API (30 s), scene 4 safe click (20 s), scene 7 NYTimes (50 s), scene 8 Google (20 s). |
 | 5:00 | 5 Techniques | One line per row. Each row is a file in the repository. |
-| 6:00 | 6 Evidence | 184 URLs, 230 tests, CI on two systems and two browsers, Docker. Zero captchas solved because the code has no path for it. |
+| 6:00 | 6 Evidence | 184 URLs, 235 tests, CI on two systems and two browsers, Docker. Zero captchas solved because the code has no path for it. |
 | 6:40 | 7 Close | A scraper that knows when to stop. Honest limits. Questions. |
 
 ## The demo sentences (learn these)

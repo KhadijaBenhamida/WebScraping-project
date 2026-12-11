@@ -1,8 +1,14 @@
 # Changelog
 
+## 0.4.2 - script variables are read as JSON
+
+- Layer 2 now also reads `var`/`let`/`const NAME = {...}` or `[...]` when the value is valid JSON (real example:
+  quotes.toscrape.com/js/). The result gets a JSON path (`[0].text`) and a generated script, still without a browser.
+  JavaScript-only syntax (unquoted keys) keeps the raw-text search and its regular-expression advice. 5 new tests.
+
 ## 0.4.1 - fix, Docker, walkthrough
 
-- **Fix:** the terms reader (`finder/terms.py`) had five invisible backspace characters where the regex word boundary `` was meant, so a sentence whose only keyword was scrape, robot or bot was missed. Fixed, with a regression test.
+- **Fix:** the terms reader (`finder/terms.py`) had five invisible backspace characters where the regex word boundary `\b` was meant, so a sentence whose only keyword was scrape, robot or bot was missed. Fixed, with a regression test.
 - Calmer interface, `Dockerfile` and `docker-compose.yml` (checked by a CI job), a 7-minute deck, and a line-by-line code walkthrough in `docs/CODE_WALKTHROUGH.md` and `docs/walkthrough/`.
 
 ## 0.4.0 - when a site says no, use the door it opens on purpose

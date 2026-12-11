@@ -141,6 +141,17 @@ def test_window_variable_script_runs():
     assert out.getvalue().strip() == "2490"
 
 
+def test_javascript_variable_script_runs():
+    html = ("<html><body><div data-x='1'></div><script>var other = 1;\n"
+            "var data = [{\"text\": \"\\u201cThe world\\u201d\", \"author\": {\"name\": \"Einstein\"}}];</script></html>")
+    code = snippet.python_code("L2", "http://127.0.0.1:9/x", source="var data", path="[0].author.name")
+    fake = code.replace("requests.get(URL, headers=HEADERS, timeout=20).content", repr(html.encode()))
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(compile(fake, "<generated>", "exec"), {})
+    assert out.getvalue().strip() == "Einstein"
+
+
 def test_curl_quotes_awkward_values():
     command = snippet.curl_command("https://x.test/a?q=it's", {"X-Note": "it's"})
     assert "'https://x.test/a?q=it'\\''s'" in command and "'X-Note: it'\\''s'" in command

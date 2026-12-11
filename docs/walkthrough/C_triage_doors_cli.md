@@ -119,8 +119,8 @@ from .needle import Needle
 RECOMMENDATION = {
     "L1": "The value is in the raw HTML: requests + BeautifulSoup is enough. No browser needed.",
     "L2": "The value is in JSON embedded in the page: parse that JSON. No browser, no HTML selectors.",
-    "L2_raw": ("The value is in the page source, inside a <script> that is not clean JSON (for example "
-               "`var data = [...]`): download the page and extract it with a regular expression. No browser needed."),
+    "L2_raw": ("The value is in the page source, inside a <script> that is not clean JSON (for example JavaScript "
+               "with unquoted keys): download the page and extract it with a regular expression. No browser needed."),
     "api_direct": "This URL is itself a JSON API: use requests and response.json(). No HTML, no browser.",
 ```
 
@@ -485,7 +485,7 @@ The HTML layers (lines 339 to 371):
 ```
 
 - L2: look for the needle in JSON embedded in the page (JSON-LD, `__NEXT_DATA__`, `window.X = {...}`), then, if needed, in the raw text of scripts. Again a second try in `cents` mode.
-- `raw_only`: the value was found in script text that is NOT clean JSON (`var data = [...]`). Verdict L2 with the "regular expression" advice and NO generated script (no `python_code`, because there is no JSON path to dig).
+- `raw_only`: the value was found in script text that is NOT clean JSON (JavaScript syntax such as unquoted keys; since 0.4.2 `var data = [...]` with valid JSON is parsed and gets a path). Verdict L2 with the "regular expression" advice and NO generated script (no `python_code`, because there is no JSON path to dig).
 - If every raw hit sits inside HTML written by a script (`h.markup`), a warning says it may be a template shown only after a click.
 - Clean JSON: evidence lines `source -> path = value` (up to 5), a cents/key warning if needed, a script from `source` and `path`.
 
@@ -1169,7 +1169,7 @@ _TOPIC = re.compile(
 
 (The first line is shown with `<BS>` where the real file has one invisible backspace character. See the box "A real problem in line 20" below. The other lines are copied as they are.)
 
-> **Update:** this bug was found while writing this chapter and has since been fixed in the code (the five backspace characters are now real ``), with a regression test `test_terms_words_match_as_whole_words_even_when_they_are_the_only_keyword`. The text below describes the code as it was before the fix.
+> **Update:** this bug was found while writing this chapter and has since been fixed in the code (the five backspace characters are now real `\b`), with a regression test `test_terms_words_match_as_whole_words_even_when_they_are_the_only_keyword`. The text below describes the code as it was before the fix.
 
 `_TOPIC` is the list of words that mean "this sentence is about robots": scrape, crawl, spider, robot, bot, data mining, harvest, "automated means/access/tool...", "automatic access...", "data extraction", "machine-readable", and French words (`extraction automatique`, `collecte automatis...`, `accès automatis...`, `moissonn...`). The `|` means "or". `(?:...)` is a group that does not capture.
 
