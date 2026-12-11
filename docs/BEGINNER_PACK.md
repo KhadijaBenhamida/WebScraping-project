@@ -239,7 +239,7 @@ Expected: `218 passed` or more, a few `skipped` (the real-browser tests are opti
 ```powershell
 $env:RUN_BROWSER_TESTS = "1"; python -m pytest -q
 ```
-Expected: `229 passed` (without RUN_BROWSER_TESTS) or `239 passed` (with it) (takes about 3 minutes, a browser opens and closes).
+Expected: `229 passed` (without RUN_BROWSER_TESTS) or `244 passed` (with it) (takes about 3 minutes, a browser opens and closes).
 
 ### 8.4 Test by hand, in the interface: what you should see
 
@@ -293,7 +293,7 @@ Press "Presentation mode" for bigger text.
 | 5-6 | Google search | "A stop is a correct result. Nothing was downloaded." |
 | 6-8 | NYTimes | "A captcha. I do not bypass it. I look for the door they open for programs: their RSS feed." |
 | 8-9 | Terms option on a real site | "The tool quotes the terms. It is not legal advice." |
-| 9:30-10 | Numbers + limits | "239 tests, green on Chrome and Edge, 180+ real URLs tested. Limits: no login, no captcha, feeds show only recent items." |
+| 9:30-10 | Numbers + limits | "244 tests, green on Chrome and Edge, 180+ real URLs tested. Limits: no login, no captcha, feeds show only recent items." |
 
 **Tips:** if a real site is slow, say "this is the real internet" and move on; if internet fails, use the local scenes only (1-6, 9)
 which work offline. Do not improvise on sites you have not tested: use the ones in the tour.

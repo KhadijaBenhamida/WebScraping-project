@@ -1121,7 +1121,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 ```
 
-`testpaths` says "look in `tests/`". `pythonpath = ["."]` puts the project folder on Python's path, so `from demo import shop` and `from finder import ...` work. Today pytest collects **239 tests**: 229 pass and 10 are skipped (the browser ones) in about 7 seconds.
+`testpaths` says "look in `tests/`". `pythonpath = ["."]` puts the project folder on Python's path, so `from demo import shop` and `from finder import ...` work. Today pytest collects **244 tests**: 229 pass and 10 are skipped (the browser ones) in about 7 seconds.
 
 | File | What it checks | How (no internet) |
 |---|---|---|

@@ -9,6 +9,7 @@ Runs only on your computer (127.0.0.1). The robots.txt gate applies to every URL
 """
 import json
 import os
+import sys
 import threading
 import webbrowser
 from dataclasses import asdict
@@ -60,13 +61,21 @@ def _clean_clicks(raw) -> list[str]:
     return [str(line).strip()[:200] for line in lines if str(line).strip()][:MAX_CLICK_LINES]
 
 
+def window_possible() -> bool:
+    """Can a browser window open here? Not in Docker or on a Linux server: there is no screen."""
+    if os.name == "nt" or sys.platform == "darwin":
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
 def run_triage(payload: dict) -> tuple[int, dict]:
     url, needle = str(payload.get("url", "")).strip(), str(payload.get("needle", "")).strip()
     if not url.startswith(("http://", "https://")):
         return 400, {"error": "The URL must start with http:// or https://"}
     match = "key" if payload.get("match") == "key" else "value"
     clicks = _clean_clicks(payload.get("clicks"))
-    show = bool(payload.get("show"))
+    wanted = bool(payload.get("show"))
+    show = wanted and window_possible()              # no screen (Docker): run invisibly instead of failing
     try:
         verdict = triage(url, needle, use_browser=bool(payload.get("browser")) or bool(clicks),
                          capture_fn=lambda u, n: l3_network.capture(u, n, headless=not show, mode=match, clicks=clicks),
@@ -78,7 +87,11 @@ def run_triage(payload: dict) -> tuple[int, dict]:
         return 500, {"error": f"Unexpected error: {type(error).__name__}: {error}"}
     door = "found" if verdict.layer == "official_feed" else (
         ("miss" if verdict.doors else None) if payload.get("doors") and verdict.layer in ("blocked", "refused") else None)
-    return 200, {**asdict(verdict), "ladder": ladder(verdict.layer, door)}
+    answer = {**asdict(verdict), "ladder": ladder(verdict.layer, door)}
+    if wanted and not show:
+        answer["warnings"] = [*answer.get("warnings", []), "No screen here (Docker?): the browser ran invisibly. "
+                              "To watch the window, run python -m demo.ui on your own computer."]
+    return 200, answer
 
 
 PAGE = (Path(__file__).with_name("page.html")).read_text(encoding="utf-8")       # the whole interface lives in page.html
@@ -102,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self._send(200, PAGE.replace("__SHOP__", SHOP_URL), "text/html; charset=utf-8")
         elif self.path == "/version":
-            self._send(200, json.dumps({"version": config.VERSION}), "application/json")
+            self._send(200, json.dumps({"version": config.VERSION, "window": window_possible()}), "application/json")
         else:
             self._send(404, "not found", "text/plain")
 

@@ -145,3 +145,59 @@ def test_blocked_page_then_feed_through_the_interface(base, monkeypatch):
         assert body["layer"] == "blocked" and len(body["ladder"]) == 5
     finally:
         shop_server.shutdown()
+
+
+# ---------- version 0.4.5: watching the browser window ----------
+def _call_capture(url, needle, kw):
+    try:
+        kw["capture_fn"](url, needle)
+    except RuntimeError:
+        pass
+    from finder.triage import Verdict
+    return Verdict(url, needle, "L3_L4", "x", [], [], None, 0)
+
+
+def test_show_the_window_reaches_the_browser_when_a_screen_exists(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(ui, "window_possible", lambda: True)
+    monkeypatch.setattr(ui.l3_network, "capture", lambda u, n, **kw: seen.update(kw) or (_ for _ in ()).throw(RuntimeError("stop")))
+    monkeypatch.setattr(ui, "triage", lambda url, needle, **kw: _call_capture(url, needle, kw))
+    status, body = ui.run_triage({"url": "http://127.0.0.1:1/x", "needle": "1499", "browser": True, "show": True})
+    assert status == 200 and seen["headless"] is False
+    assert not any("No screen" in w for w in body["warnings"])
+
+
+def test_show_the_window_is_ignored_with_a_warning_when_there_is_no_screen(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(ui, "window_possible", lambda: False)             # Docker, a Linux server
+    monkeypatch.setattr(ui.l3_network, "capture", lambda u, n, **kw: seen.update(kw) or (_ for _ in ()).throw(RuntimeError("stop")))
+    monkeypatch.setattr(ui, "triage", lambda url, needle, **kw: _call_capture(url, needle, kw))
+    status, body = ui.run_triage({"url": "http://127.0.0.1:1/x", "needle": "1499", "browser": True, "show": True})
+    assert status == 200 and seen["headless"] is True                    # ran invisibly instead of failing
+    assert any("No screen" in w for w in body["warnings"])
+
+
+def test_window_possible_depends_on_the_screen_only_on_linux(monkeypatch):
+    monkeypatch.setattr(ui.os, "name", "posix")
+    monkeypatch.setattr(ui.sys, "platform", "linux")
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    assert ui.window_possible() is False
+    monkeypatch.setenv("DISPLAY", ":0")
+    assert ui.window_possible() is True
+    monkeypatch.setattr(ui.os, "name", "nt")
+    monkeypatch.delenv("DISPLAY")
+    assert ui.window_possible() is True
+
+
+def test_version_endpoint_says_whether_a_window_can_open(base):
+    with urllib.request.urlopen(base + "/version") as response:
+        data = json.load(response)
+    assert data["version"] and isinstance(data["window"], bool)
+
+
+def test_the_page_offers_examples_that_tick_the_show_window_option(base):
+    with urllib.request.urlopen(base + "/") as response:
+        page = response.read().decode("utf-8")
+    assert "Watch the browser work" in page and page.count("show: 1") == 2
+    assert '$("#show").checked = !!o.show' in page                      # an example can now tick it

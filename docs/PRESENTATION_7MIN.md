@@ -12,6 +12,7 @@ python -m demo.ui
 
 Open http://127.0.0.1:8900, press Presentation mode. Run the four examples once, so you know they work on this network: "Infinite scroll = hidden API" (tick Open a browser), "Needs a click on a year", "NYTimes" and "Google search".
 If the network is down, the local L4 example still runs offline.
+To let the audience SEE the browser open, use the group "Watch the browser work" and start the interface with `python -m demo.ui` (Docker has no screen, so the window cannot open there).
 
 ## Timing
 

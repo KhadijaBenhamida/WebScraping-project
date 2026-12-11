@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.5 - watch the browser
+
+- Two new examples, "Watch the browser work", tick **Show the browser window** for you (and open Options so you see it): L3 on the infinite-scroll page, and L4 on the local test page. Before, no example could show the window, the checkbox was hidden and every example reset it.
+- The server now knows whether a window can open (`window_possible`, also in `/version`). In Docker there is no screen: the run goes on invisibly and the result carries a warning, instead of Chrome failing to start.
+
 ## 0.4.4 - one screen
 
 - The interface is now only the Lab: the guided tour and the scoreboard are removed (nothing else changed). The demo uses the example buttons: infinite scroll (hidden API), a year button (safe click), NYTimes, Google.
