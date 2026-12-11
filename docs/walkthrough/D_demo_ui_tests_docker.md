@@ -1774,6 +1774,6 @@ Remove-Item Env:RUN_BROWSER_TESTS, Env:APIFINDER_BROWSER
 * **Shop (`shop.py`)**: a fake local shop with one product shown five ways (L1, L2, L3, L4, refused), plus a bot wall, a click page, terms pages, an RSS feed. It records every path (`seen`) and every POST (`posts`). The hidden API needs `X-Requested-With: fetch`.
 * **Server (`ui.py`)**: `/` page, `/version`, `POST /run`. Guards: Host, Origin, JSON only. One run at a time (lock). Listens on 127.0.0.1 (0.0.0.0 only in Docker). `ladder()` turns a verdict into five (or six) coloured steps.
 * **Page (`page.html`)**: six rules, three tabs, ten scenes, 26 examples, `run()` posts to `/run`, `show()` draws banner, ladder, tiles, receipt chips and copy buttons. Text is written with `textContent`. Keys: right, left, R.
-* **Tests**: 239 collected (229 pass, 10 browser tests skipped unless `RUN_BROWSER_TESTS=1`); benchmark 8/8; live campaign 184 URLs, 127 scored, all as expected, 412 requests, 124 generated scripts ran fine.
+* **Tests**: 244 collected (234 pass, 10 browser tests skipped unless `RUN_BROWSER_TESTS=1`); benchmark 8/8; live campaign 184 URLs, 127 scored, all as expected, 412 requests, 124 generated scripts ran fine.
 * **Docker**: Python 3.12 slim + Chromium, non-root user `finder`, port mapped only on `127.0.0.1`, `shm_size` 512 MB, `UI_BIND=0.0.0.0` inside, `APIFINDER_NO_SANDBOX=1`.
 * **CI**: 3 jobs (offline tests on Linux and Windows; real browsers Chrome and Edge; Docker build, start, and a real L3 run inside the container).

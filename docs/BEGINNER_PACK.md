@@ -119,7 +119,7 @@ now runs real browsers: Chrome on Linux and Windows, Edge on Windows.
 
 **Part 17: version 0.4, official doors + presentation interface** (part 6 below and the interface in part 9).
 
-Current numbers: 239 automated tests pass; live campaign list of 184 real/local rows; GitHub tests green.
+Current numbers: 244 automated tests pass; live campaign list of 184 real/local rows; GitHub tests green.
 
 ---
 
@@ -200,7 +200,7 @@ finder/            the tool itself
 demo/
   shop.py          the fake local shop (safe demo)
   ui.py + page.html  the web interface
-tests/             239 automated tests
+tests/             244 automated tests
 benchmark/         benchmark with traps + live_sites.csv + live results tables
 docs/              guides (this file, EXPLAIN_FROM_ZERO, CODE_WALKTHROUGH, AUDITS, TESTING_REAL_WEBSITES)
 CHANGELOG.md, README.md, LICENSE
@@ -239,7 +239,7 @@ Expected: `218 passed` or more, a few `skipped` (the real-browser tests are opti
 ```powershell
 $env:RUN_BROWSER_TESTS = "1"; python -m pytest -q
 ```
-Expected: `229 passed` (without RUN_BROWSER_TESTS) or `244 passed` (with it) (takes about 3 minutes, a browser opens and closes).
+Expected: `234 passed` (without RUN_BROWSER_TESTS) or `244 passed` (with it) (takes about 3 minutes, a browser opens and closes).
 
 ### 8.4 Test by hand, in the interface: what you should see
 
