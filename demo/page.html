@@ -12,7 +12,6 @@ header{background:var(--card);border-bottom:1px solid var(--line);padding:20px 0
 .wrap{max-width:1000px;margin:0 auto;padding:0 22px}
 .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .logo{font-size:26px;letter-spacing:-.01em}.logo span{color:var(--accent);font-style:italic}
-.ver{color:var(--mut);font-size:13px;font-family:Consolas,monospace}
 .spacer{flex:1}
 .pill{background:none;color:var(--accent);border:0;border-bottom:1px dotted var(--accent);padding:2px 0;font-size:14px;cursor:pointer}
 .pill:hover{color:var(--ink)}
@@ -90,7 +89,7 @@ body.present .advanced{display:none}
 @media(max-width:820px){.rules{grid-template-columns:1fr}.row,.opts{grid-template-columns:1fr}.tiles}
 </style></head><body>
 <header><div class="wrap">
- <div class="top"><div class="logo">Hidden API <span>Finder</span></div><span class="ver" id="ver"></span><span class="spacer"></span>
+ <div class="top"><div class="logo">Hidden API <span>Finder</span></div><span class="spacer"></span>
   <button class="pill" id="present" title="Bigger text, fewer options">Presentation mode</button></div>
  <p class="tagline">Before scraping a page: where does the value come from, and may a program take it? The tool asks permission first, tries the cheapest method, and stops at the first one that works. If the site says no, it stops and looks for the feed the site publishes itself.</p>
  <ol class="rules">
@@ -279,6 +278,6 @@ function show(d, seconds) {
   $("#out").scrollIntoView({behavior: "smooth", block: "start"});
 }
 
-fetch("/version").then(r => r.json()).then(v => { $("#ver").textContent = "v" + v.version;
+fetch("/version").then(r => r.json()).then(v => { 
   if (v.window === false) $("#winnote").textContent = "No screen on this server (Docker): the window cannot open here. Run python -m demo.ui on your computer to watch it."; }).catch(() => {});
 </script></body></html>
