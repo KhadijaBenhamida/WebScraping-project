@@ -32,7 +32,7 @@ label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}
 input[type=text],textarea{width:100%;padding:9px 10px;border:1px solid #bdb8ab;border-radius:3px;font-size:15px;font-family:inherit;background:#fff}
 input[type=text]:focus,textarea:focus{outline:2px solid #9db3d6;border-color:var(--accent)}
 textarea{height:56px;font:13px Consolas,monospace}
-.row{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin:14px 0 12px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin:10px 0 12px;font-size:14px}
 .opts label{font-weight:500;margin:0;display:flex;gap:8px;align-items:flex-start}.opts small{color:var(--mut);display:block;font-size:13px}
 details.more{margin:6px 0 12px}details.more summary{cursor:pointer;color:var(--accent);font-size:14px}
@@ -42,7 +42,7 @@ button.go:disabled{opacity:.55;cursor:wait}
 button.alt{background:none;color:var(--ink);border:1px solid #bdb8ab;border-radius:3px;padding:9px 16px;font-size:15px;cursor:pointer}
 button.alt:hover{background:#efebe0}
 button.alt:disabled{opacity:.4;cursor:default}
-.ex h4{margin:16px 0 4px;font-size:13px;color:var(--mut);font-weight:600}
+.ex h4{margin:12px 0 4px;font-size:13px;color:var(--mut);font-weight:600}
 .ex button{background:#fff;color:var(--ink);margin:3px 6px 0 0;font-size:13px;padding:5px 10px;border:1px solid #cfcabd;border-radius:3px;cursor:pointer}
 .ex button:hover{border-color:var(--accent);color:var(--accent)}
 .say{border-left:3px solid var(--accent);padding:6px 14px;margin:10px 0;background:#f2efe6}
@@ -92,23 +92,24 @@ body.present .advanced{display:none}
 <header><div class="wrap">
  <div class="top"><div class="logo">Hidden API <span>Finder</span></div><span class="ver" id="ver"></span><span class="spacer"></span>
   <button class="pill" id="present" title="Bigger text, fewer options">Presentation mode</button></div>
- <p class="tagline">Where does a value on a web page really come from, and what is the lightest legal way to fetch it? Ask permission, try the cheap options first, stop at the first one that works. If the site says no, stop, then check for the door the site opened on purpose.</p>
+ <p class="tagline">Before scraping a page: where does the value come from, and may a program take it? The tool asks permission first, tries the cheapest method, and stops at the first one that works. If the site says no, it stops and looks for the feed the site publishes itself.</p>
  <ol class="rules">
   <li class="rule"><b>1</b>Read robots.txt before any page</li>
   <li class="rule"><b>2</b>Say who we are (honest User-Agent)</li>
   <li class="rule"><b>3</b>No login, no cookies</li>
   <li class="rule"><b>4</b>A captcha is a no, not a puzzle</li>
   <li class="rule"><b>5</b>Read only: GET, safe clicks</li>
-  <li class="rule"><b>6</b>Slow down, small request budget</li>
+  <li class="rule"><b>6</b>Few requests, with pauses</li>
  </ol>
  </div></header>
 <main class="wrap">
 
 <section id="lab">
  <div class="card">
-  <p class="small mut" style="margin:0 0 12px">Quickest start: pick an example at the bottom, then press Run. Or type your own page and a value you can see on it.</p>
-  <div class="row"><div><label for="url">Page address</label><input type="text" id="url" value="__SHOP__/p/hidden"></div>
-  <div><label for="needle">Value to find (copy it from the page)</label><input type="text" id="needle" value="1499"></div></div>
+  <p class="small mut" style="margin:0 0 4px">Click an example, then press Run. Or type your own page and a value you can see on it.</p>
+  <div class="ex" id="examples"></div>
+  <div class="row"><div><label for="url">Page address</label><input type="text" id="url" value="http://books.toscrape.com/"></div>
+  <div><label for="needle">Value to find (copy it from the page)</label><input type="text" id="needle" value="£51.77"></div></div>
   <details class="more"><summary>Options</summary><div class="opts">
    <label><input type="checkbox" id="browser" checked><span>Open a browser if the page needs it<small>watches what the page loads; a few seconds</small></span></label>
    <label><input type="checkbox" id="doors" checked><span>If the site says no, look for its official feed<small>RSS or an API page. The blocked page is not requested again.</small></span></label>
@@ -120,7 +121,6 @@ body.present .advanced{display:none}
   <textarea id="clicks" placeholder="#show"></textarea>
   <p class="small mut" style="margin:4px 0 0">Use it when the value only appears after a click. One CSS selector per line, for example #show. Buttons that buy, sign in, delete or submit a form are refused.</p></details>
   <button class="go" id="run">Run</button>
-  <div class="ex" id="examples"></div>
  </div>
 </section>
 
@@ -173,7 +173,7 @@ $("#present").onclick = () => { document.body.classList.toggle("present"); $("#p
 
 /* ---------- lab ---------- */
 const EXAMPLES = [
- ["For the presentation (run them in this order)", [
+ ["Examples, in the order of the talk", [
   ["1. L1: book price in the HTML", "http://books.toscrape.com/", "£51.77", {}],
   ["2. L2: quotes in a script variable", "http://quotes.toscrape.com/js/", "process of our thinking", {}],
   ["3. L3: hidden API (watch the browser)", "http://quotes.toscrape.com/scroll", "process of our thinking", {browser: 1, show: 1}],
@@ -189,9 +189,9 @@ function fill(url, needle, o) {
   if (o.show) document.querySelector("details.more").open = true;      // so the ticked box is visible
 }
 (function () {
-  const box = $("#examples"); el("div", "Examples (click one, then Run):", "small mut", box);
+  const box = $("#examples");
   EXAMPLES.forEach(([title, items], index) => { el("h4", title, "", box); items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); });
-    if (title.startsWith("For the presentation")) { const n = el("div", "", "small mut", box); n.id = "winnote"; n.textContent = "Example 3 and the L4 backup open a browser window for a few seconds, so everyone sees it."; }
+    if (title.startsWith("Examples, in")) { const n = el("div", "", "small mut", box); n.id = "winnote"; n.textContent = "Example 3 and the L4 backup open a browser window for a few seconds, so everyone sees it."; }
     if (title.startsWith("No internet")) { const a = el("a", "Open this test page in a new tab: " + LOCAL + "/p/browseronly", "small", box); a.href = LOCAL + "/p/browseronly"; a.target = "_blank"; a.rel = "noopener"; } });
 })();
 $("#run").onclick = () => run({url: $("#url").value, needle: $("#needle").value, browser: $("#browser").checked, show: $("#show").checked, match: $("#key").checked ? "key" : "value", terms: $("#terms").checked, doors: $("#doors").checked, clicks: $("#clicks").value}, null);
