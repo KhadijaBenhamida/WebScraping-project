@@ -106,7 +106,6 @@ body.present .advanced{display:none}
 
 <section id="lab">
  <div class="card">
-  <p class="small mut" style="margin:0 0 4px">Click an example, then press Run. Or type your own page and a value you can see on it.</p>
   <div class="ex" id="examples"></div>
   <div class="row"><div><label for="url">Page address</label><input type="text" id="url" value="http://books.toscrape.com/"></div>
   <div><label for="needle">Value to find (copy it from the page)</label><input type="text" id="needle" value="£51.77"></div></div>
@@ -190,8 +189,8 @@ function fill(url, needle, o) {
 }
 (function () {
   const box = $("#examples");
-  EXAMPLES.forEach(([title, items], index) => { el("h4", title, "", box); items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); });
-    if (title.startsWith("Examples, in")) { const n = el("div", "", "small mut", box); n.id = "winnote"; n.textContent = "Example 3 and the L4 backup open a browser window for a few seconds, so everyone sees it."; }
+  EXAMPLES.forEach(([title, items], index) => { items.forEach(([label, url, needle, o]) => { const b = el("button", label, "", box); b.type = "button"; b.onclick = () => fill(url, needle, o); });
+    if (title.startsWith("Examples, in")) { const n = el("div", "", "small mut", box); n.id = "winnote"; }
     if (title.startsWith("No internet")) { const a = el("a", "Open this test page in a new tab: " + LOCAL + "/p/browseronly", "small", box); a.href = LOCAL + "/p/browseronly"; a.target = "_blank"; a.rel = "noopener"; } });
 })();
 $("#run").onclick = () => run({url: $("#url").value, needle: $("#needle").value, browser: $("#browser").checked, show: $("#show").checked, match: $("#key").checked ? "key" : "value", terms: $("#terms").checked, doors: $("#doors").checked, clicks: $("#clicks").value}, null);
