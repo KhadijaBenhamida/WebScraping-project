@@ -122,6 +122,7 @@ $env:RUN_BROWSER_TESTS = "1"; python -m pytest    # also drives a real browser a
 python -m demo.ui                     # visual page at http://127.0.0.1:8900
 docker compose up --build             # the same in a container, http://127.0.0.1:8900
 python -m benchmark.live_test         # the live campaign on real sites (be polite: read the file first)
+python -m benchmark.analyse           # what the campaign says: benchmark/analysis.md and analysis.svg (no request)
 ```
 
 Documentation: [explained from zero (video + text)](docs/EXPLAIN_FROM_ZERO.md), [code walkthrough](docs/CODE_WALKTHROUGH.md),

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3 - what the scraped data says
+
+- `python -m benchmark.analyse` analyses the live campaign (184 URLs, no new request): how the web delivers its data
+  and how often sites refuse robots. It writes `benchmark/analysis.md` and the chart `benchmark/analysis.svg`.
+  Findings: 67% of the URLs gave the value with no browser, 29% of real sites and APIs said no, 36 of the 38
+  robots.txt refusals cost a single request. Slide 6 of the deck shows it. 4 new tests.
+- The Lab keeps one local example, L4 (only a browser can get the value), with a link to its test page; Docker
+  publishes the demo shop on 127.0.0.1:8800 so that link opens.
+
 ## 0.4.2 - script variables are read as JSON
 
 - Layer 2 now also reads `var`/`let`/`const NAME = {...}` or `[...]` when the value is valid JSON (real example:

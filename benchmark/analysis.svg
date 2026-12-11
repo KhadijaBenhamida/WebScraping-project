@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="430" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<rect width="100%" height="100%" fill="#fbfaf7"/>
+<text x="20" y="30" font-size="18" font-weight="bold" fill="#1f2328">How 184 URLs deliver their data (live campaign)</text>
+<rect x="20" y="44" width="12" height="12" fill="#2f5d8a"/><text x="38" y="55" fill="#1f2328">real sites and public APIs (133)</text>
+<rect x="300" y="44" width="12" height="12" fill="#a9b8c8"/><text x="318" y="55" fill="#1f2328">practice sites and test APIs (51)</text>
+<text x="240" y="86" text-anchor="end" fill="#1f2328">in the HTML (L1)</text>
+<rect x="250" y="70" width="358.9" height="22" fill="#2f5d8a"/>
+<rect x="608.9" y="70" width="101.1" height="22" fill="#a9b8c8"/>
+<text x="716.0" y="86" fill="#1f2328">91</text>
+<text x="240" y="118" text-anchor="end" fill="#1f2328">the address is an API</text>
+<rect x="250" y="102" width="85.9" height="22" fill="#2f5d8a"/>
+<rect x="335.9" y="102" width="55.6" height="22" fill="#a9b8c8"/>
+<text x="397.5" y="118" fill="#1f2328">28</text>
+<text x="240" y="150" text-anchor="end" fill="#1f2328">JSON inside the page (L2)</text>
+<rect x="250" y="134" width="0.0" height="22" fill="#2f5d8a"/>
+<rect x="250.0" y="134" width="15.2" height="22" fill="#a9b8c8"/>
+<text x="271.2" y="150" fill="#1f2328">3</text>
+<text x="240" y="182" text-anchor="end" fill="#1f2328">official feed, after a wall</text>
+<rect x="250" y="166" width="5.1" height="22" fill="#2f5d8a"/>
+<rect x="255.1" y="166" width="0.0" height="22" fill="#a9b8c8"/>
+<text x="261.1" y="182" fill="#1f2328">1</text>
+<text x="240" y="214" text-anchor="end" fill="#1f2328">hidden API, browser once (L3)</text>
+<rect x="250" y="198" width="5.1" height="22" fill="#2f5d8a"/>
+<rect x="255.1" y="198" width="15.2" height="22" fill="#a9b8c8"/>
+<text x="276.2" y="214" fill="#1f2328">4</text>
+<text x="240" y="246" text-anchor="end" fill="#1f2328">needs the browser (not run)</text>
+<rect x="250" y="230" width="0.0" height="22" fill="#2f5d8a"/>
+<rect x="250.0" y="230" width="5.1" height="22" fill="#a9b8c8"/>
+<text x="261.1" y="246" fill="#1f2328">1</text>
+<text x="240" y="278" text-anchor="end" fill="#1f2328">robots.txt says no</text>
+<rect x="250" y="262" width="171.9" height="22" fill="#2f5d8a"/>
+<rect x="421.9" y="262" width="20.2" height="22" fill="#a9b8c8"/>
+<text x="448.1" y="278" fill="#1f2328">38</text>
+<text x="240" y="310" text-anchor="end" fill="#1f2328">bot wall or captcha</text>
+<rect x="250" y="294" width="25.3" height="22" fill="#2f5d8a"/>
+<rect x="275.3" y="294" width="5.1" height="22" fill="#a9b8c8"/>
+<text x="286.3" y="310" fill="#1f2328">6</text>
+<text x="240" y="342" text-anchor="end" fill="#1f2328">value not found</text>
+<rect x="250" y="326" width="5.1" height="22" fill="#2f5d8a"/>
+<rect x="255.1" y="326" width="15.2" height="22" fill="#a9b8c8"/>
+<text x="276.2" y="342" fill="#1f2328">4</text>
+<text x="240" y="374" text-anchor="end" fill="#1f2328">HTTP error (some on purpose)</text>
+<rect x="250" y="358" width="15.2" height="22" fill="#2f5d8a"/>
+<rect x="265.2" y="358" width="25.3" height="22" fill="#a9b8c8"/>
+<text x="296.4" y="374" fill="#1f2328">8</text>
+</svg>
