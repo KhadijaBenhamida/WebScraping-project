@@ -17,13 +17,13 @@ If the network is down, scene 6 (local bot wall + feed) shows the same idea.
 
 | Time | Slide | What you say |
 |---|---|---|
-| 0:00 | 1 Title | Two questions before any code: where does the value come from, may I take it? |
-| 0:30 | 2 What, why, what for | Not one site: a triage tool, 184 live URLs tested. One value per page. Use: price monitoring, competitor analytics. |
-| 1:30 | 3 The ladder | L0 robots, L1 HTML, L2 embedded JSON, L3 hidden API, L4 browser. Cheapest first. On a no: stop, then the official feed. |
-| 2:30 | 4 Live demo | Scene 3 hidden API (30 s), scene 4 safe click (20 s), scene 7 NYTimes (50 s), scene 8 Google (20 s). |
-| 5:00 | 5 Techniques | One line per row. Each row is a file in the repository. |
-| 6:00 | 6 What the scraped data says | The campaign is the dataset: 67% of the 184 URLs gave the value with no browser; 29% of real sites and APIs said no; 36 of 38 refusals cost one request. Then: 412 requests, 239 tests, CI, Docker, zero captchas. |
-| 6:40 | 7 Close | A scraper that knows when to stop. Honest limits. Questions. |
+| 0:00 | 1 Title | Two questions before any code: where does the value come from, and may a program take it? |
+| 0:30 | 2 The problem | Which websites: no single site, a triage tool tested on 184 real URLs. What data: one value per page with its proof. What for: the cheapest legal scraper, and an analysis of the results. |
+| 1:30 | 3 The ladder | L0 robots.txt, L1 HTML, L2 JSON in the page, L3 hidden API, L4 browser. Cheapest first, stop at the first answer. Three endings: found, stopped, official door. |
+| 2:30 | 4 Live demo | Scene 3 hidden API (30 s), scene 4 safe click (20 s), scene 7 New York Times (50 s), scene 8 Google (20 s). |
+| 4:30 | 5 Techniques | Top row: how the data is obtained. Bottom row: how it stays legal and how it is shipped. One line per tile. |
+| 5:30 | 6 What the scraped data says | The campaign is the dataset: 67% of the 184 URLs gave the value with no browser; 29% of real sites and APIs said no; 36 of 38 refusals cost one request. |
+| 6:30 | 7 Close | A scraper that knows when to stop: ask first, cheapest route, respect a no. Limits. Questions. |
 
 ## The demo sentences (learn these)
 
